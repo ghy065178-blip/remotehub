@@ -13,3 +13,6 @@ cmake-build-*/
 server/signaling/remote-control-signaling
 .env
 
+
+__pycache__/
+*.pyc
