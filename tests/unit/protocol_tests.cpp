@@ -52,6 +52,15 @@ int main() {
         require(decoded->orientation == event.orientation, "orientation round trips");
     }
 
+    InputEvent escaped = event;
+    escaped.session_id = "session\nbreak";
+    const auto escaped_round_trip = decode_input_event(encode_input_event(escaped));
+    require(escaped_round_trip.has_value(), "escaped strings decode");
+    if (escaped_round_trip.has_value()) {
+        require(escaped_round_trip->session_id == escaped.session_id,
+                "escaped strings round trip");
+    }
+
     require(!validate_input_event(event, 1000).has_value(), "valid event validates");
 
     InputEvent future = event;

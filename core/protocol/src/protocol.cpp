@@ -244,7 +244,10 @@ std::string escape_string(std::string_view value) {
             break;
         default:
             if (character < 0x20) {
-                output << "?";
+                output << "\\u00"
+                       << std::hex << std::setw(2) << std::setfill('0')
+                       << static_cast<int>(character) << std::dec
+                       << std::setfill(' ');
             } else {
                 output << static_cast<char>(character);
             }
