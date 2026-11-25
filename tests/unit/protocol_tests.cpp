@@ -71,9 +71,26 @@ int main() {
     bad_coordinate.normalized_x = -0.01;
     require(validate_input_event(bad_coordinate, 1000).has_value(), "invalid coordinate is rejected");
 
+    InputEvent missing_session = event;
+    missing_session.session_id.clear();
+    require(validate_input_event(missing_session, 1000).has_value(),
+            "missing session is rejected");
+
+    InputEvent zero_sequence = event;
+    zero_sequence.sequence = 0;
+    require(validate_input_event(zero_sequence, 1000).has_value(),
+            "zero sequence is rejected");
+
+    InputEvent missing_capability = event;
+    missing_capability.capability_token.clear();
+    require(validate_input_event(missing_capability, 1000).has_value(),
+            "missing capability is rejected");
+
     require(!decode_input_event("{}").has_value(), "missing fields are rejected");
     require(!decode_input_event(encoded.substr(0, encoded.size() - 1) + ",\"sequence\":2}").has_value(),
             "duplicate fields are rejected");
+    require(!decode_input_event(encoded + " trailing").has_value(),
+            "trailing data is rejected");
 
     require(can_transition(SessionState::New, SessionState::Pairing), "new enters pairing");
     require(!can_transition(SessionState::New, SessionState::Active), "new cannot skip confirmation");
