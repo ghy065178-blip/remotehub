@@ -46,4 +46,3 @@ func main() {
 	log.Printf("phase 0 signaling service listening on %s", server.Addr)
 	log.Fatal(server.ListenAndServe())
 }
-

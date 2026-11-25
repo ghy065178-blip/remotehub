@@ -38,4 +38,3 @@ func TestUnknownEndpoint(t *testing.T) {
 		t.Fatalf("unexpected status: %d", response.Code)
 	}
 }
-

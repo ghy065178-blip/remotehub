@@ -49,7 +49,6 @@ jobs:
       - name: Check Go formatting
         shell: bash
         run: |
-          gofmt -d server/signaling
           test -z "$(gofmt -l server/signaling)"
 
       - name: Test and build signaling service
