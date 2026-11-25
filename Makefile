@@ -1,0 +1,32 @@
+CXX ?= c++
+BUILD_DIR ?= build
+CXXFLAGS ?= -std=c++20 -Wall -Wextra -Wpedantic
+PROTO_INCLUDE := core/protocol/include
+PROTO_SOURCES := core/protocol/src/protocol.cpp
+TEST_SOURCE := tests/unit/protocol_tests.cpp
+TEST_BINARY := $(BUILD_DIR)/remote_control_protocol_tests
+
+.PHONY: test docs server-test ci clean
+
+$(TEST_BINARY): $(PROTO_SOURCES) $(TEST_SOURCE) core/protocol/include/remote_control/protocol.hpp
+	@mkdir -p $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) -I$(PROTO_INCLUDE) $(PROTO_SOURCES) $(TEST_SOURCE) -o $(TEST_BINARY)
+
+test: $(TEST_BINARY)
+	$(TEST_BINARY)
+
+docs:
+	python3 scripts/validate_docs.py
+
+server-test:
+	@if ! command -v go >/dev/null 2>&1; then \
+		echo "Go toolchain is required for server-test" >&2; \
+		exit 1; \
+	fi
+	cd server/signaling && go test ./...
+
+ci: docs test server-test
+
+clean:
+	rm -rf $(BUILD_DIR)
+
