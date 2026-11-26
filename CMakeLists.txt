@@ -86,3 +86,53 @@ add_test(
     COMMAND remote_control_phase1_core_tests
 )
 
+if(WIN32)
+    add_library(remote_control_windows_adapters
+        agent/windows/capture/desktop_duplication_capture.cpp
+        agent/windows/encoding/media_foundation_h264_encoder.cpp
+        agent/windows/input/send_input_adapter.cpp
+    )
+
+    target_include_directories(remote_control_windows_adapters
+        PUBLIC
+            agent/windows/capture
+            agent/windows/encoding
+            agent/windows/input
+            core/capture/include
+            core/input/include
+            core/metrics/include
+            core/transport/include
+            core/protocol/include
+    )
+
+    target_compile_features(remote_control_windows_adapters PUBLIC cxx_std_20)
+    target_compile_definitions(
+        remote_control_windows_adapters
+        PRIVATE
+            WIN32_LEAN_AND_MEAN
+            NOMINMAX
+    )
+    target_link_libraries(remote_control_windows_adapters
+        PUBLIC
+            remote_control_phase1_core
+            d3d11
+            dxgi
+            mfplat
+            mfreadwrite
+            mfuuid
+            ole32
+    )
+
+    add_executable(remote_control_windows_adapter_compile_tests
+        tests/platform/windows_adapter_compile_tests.cpp
+    )
+    target_link_libraries(remote_control_windows_adapter_compile_tests
+        PRIVATE
+            remote_control_windows_adapters
+    )
+    add_test(
+        NAME windows_adapter_compile_tests
+        COMMAND remote_control_windows_adapter_compile_tests
+    )
+endif()
+
