@@ -3,6 +3,7 @@
 #include "media_foundation_h264_encoder.hpp"
 
 #include <icodecapi.h>
+#include <codecapi.h>
 #include <mferror.h>
 #include <mfapi.h>
 #include <mfidl.h>
