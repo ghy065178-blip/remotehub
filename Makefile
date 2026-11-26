@@ -6,7 +6,7 @@ PROTO_SOURCES := core/protocol/src/protocol.cpp
 TEST_SOURCE := tests/unit/protocol_tests.cpp
 TEST_BINARY := $(BUILD_DIR)/remote_control_protocol_tests
 PHASE1_INCLUDE_DIRS := -Icore/capture/include -Icore/input/include -Icore/metrics/include -Icore/transport/include -Icore/protocol/include
-PHASE1_SOURCES := core/capture/src/capture.cpp core/input/src/input.cpp core/metrics/src/metrics.cpp core/transport/src/transport.cpp core/protocol/src/protocol.cpp
+PHASE1_SOURCES := core/capture/src/capture.cpp core/input/src/input.cpp core/metrics/src/metrics.cpp core/transport/src/transport.cpp core/protocol/src/protocol.cpp agent/windows/session/windows_agent_session.cpp clients/windows/session/windows_controller_session.cpp
 PHASE1_TEST_SOURCE := tests/unit/phase1_core_tests.cpp
 PHASE1_TEST_BINARY := $(BUILD_DIR)/remote_control_phase1_core_tests
 
@@ -21,7 +21,7 @@ test: $(TEST_BINARY)
 
 $(PHASE1_TEST_BINARY): $(PHASE1_SOURCES) $(PHASE1_TEST_SOURCE)
 	@mkdir -p $(BUILD_DIR)
-	$(CXX) $(CXXFLAGS) $(PHASE1_INCLUDE_DIRS) $(PHASE1_SOURCES) $(PHASE1_TEST_SOURCE) -o $(PHASE1_TEST_BINARY)
+	$(CXX) $(CXXFLAGS) $(PHASE1_INCLUDE_DIRS) -Iagent/windows/session -Iclients/windows/session $(PHASE1_SOURCES) $(PHASE1_TEST_SOURCE) -o $(PHASE1_TEST_BINARY)
 
 phase1-test: $(PHASE1_TEST_BINARY)
 	$(PHASE1_TEST_BINARY)

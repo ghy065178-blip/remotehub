@@ -44,6 +44,8 @@ add_library(remote_control_phase1_core
     core/input/src/input.cpp
     core/metrics/src/metrics.cpp
     core/transport/src/transport.cpp
+    agent/windows/session/windows_agent_session.cpp
+    clients/windows/session/windows_controller_session.cpp
 )
 
 target_include_directories(remote_control_phase1_core
@@ -53,6 +55,8 @@ target_include_directories(remote_control_phase1_core
         core/metrics/include
         core/transport/include
         core/protocol/include
+        agent/windows/session
+        clients/windows/session
 )
 
 target_compile_features(remote_control_phase1_core PUBLIC cxx_std_20)
