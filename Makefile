@@ -5,8 +5,12 @@ PROTO_INCLUDE := core/protocol/include
 PROTO_SOURCES := core/protocol/src/protocol.cpp
 TEST_SOURCE := tests/unit/protocol_tests.cpp
 TEST_BINARY := $(BUILD_DIR)/remote_control_protocol_tests
+PHASE1_INCLUDE_DIRS := -Icore/capture/include -Icore/input/include -Icore/metrics/include -Icore/transport/include -Icore/protocol/include
+PHASE1_SOURCES := core/capture/src/capture.cpp core/input/src/input.cpp core/metrics/src/metrics.cpp core/transport/src/transport.cpp core/protocol/src/protocol.cpp
+PHASE1_TEST_SOURCE := tests/unit/phase1_core_tests.cpp
+PHASE1_TEST_BINARY := $(BUILD_DIR)/remote_control_phase1_core_tests
 
-.PHONY: test docs server-test ci clean
+.PHONY: test phase1-test docs server-test ci clean
 
 $(TEST_BINARY): $(PROTO_SOURCES) $(TEST_SOURCE) core/protocol/include/remote_control/protocol.hpp
 	@mkdir -p $(BUILD_DIR)
@@ -14,6 +18,13 @@ $(TEST_BINARY): $(PROTO_SOURCES) $(TEST_SOURCE) core/protocol/include/remote_con
 
 test: $(TEST_BINARY)
 	$(TEST_BINARY)
+
+$(PHASE1_TEST_BINARY): $(PHASE1_SOURCES) $(PHASE1_TEST_SOURCE)
+	@mkdir -p $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) $(PHASE1_INCLUDE_DIRS) $(PHASE1_SOURCES) $(PHASE1_TEST_SOURCE) -o $(PHASE1_TEST_BINARY)
+
+phase1-test: $(PHASE1_TEST_BINARY)
+	$(PHASE1_TEST_BINARY)
 
 docs:
 	python3 scripts/validate_docs.py

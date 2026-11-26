@@ -39,3 +39,50 @@ add_test(
     COMMAND remote_control_protocol_tests
 )
 
+add_library(remote_control_phase1_core
+    core/capture/src/capture.cpp
+    core/input/src/input.cpp
+    core/metrics/src/metrics.cpp
+    core/transport/src/transport.cpp
+)
+
+target_include_directories(remote_control_phase1_core
+    PUBLIC
+        core/capture/include
+        core/input/include
+        core/metrics/include
+        core/transport/include
+        core/protocol/include
+)
+
+target_compile_features(remote_control_phase1_core PUBLIC cxx_std_20)
+
+if(MSVC)
+    target_compile_options(remote_control_phase1_core PRIVATE /W4 /permissive-)
+else()
+    target_compile_options(remote_control_phase1_core PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+target_link_libraries(remote_control_phase1_core
+    PUBLIC
+        remote_control_protocol
+)
+
+add_executable(remote_control_phase1_core_tests
+    tests/unit/phase1_core_tests.cpp
+)
+
+target_link_libraries(remote_control_phase1_core_tests
+    PRIVATE
+        remote_control_phase1_core
+)
+
+if(NOT MSVC)
+    target_compile_options(remote_control_phase1_core_tests PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+add_test(
+    NAME phase1_core_tests
+    COMMAND remote_control_phase1_core_tests
+)
+
