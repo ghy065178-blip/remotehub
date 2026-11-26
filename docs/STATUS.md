@@ -15,7 +15,7 @@ Phase 1 进行中
 - `make test`
 - `make phase1-test`
 - C++ Sanitizer Phase 1 核心测试
-- GitHub Actions Windows adapter compile test，待推送后验证
+- GitHub Actions GitHub Actions Windows adapter compile test，run `45743155473`
 - 两台真实 Windows 设备 LAN 闭环，待设备条件
 
 ## 验证结果
@@ -23,7 +23,7 @@ Phase 1 进行中
 - Phase 0 协议测试：PASS
 - Phase 1 核心测试：PASS，输出 `all phase 1 core tests passed`
 - Phase 1 Sanitizer 测试：PASS
-- Windows API 适配器：源码已实现，当前 macOS 无法本地编译
+- Windows API 适配器：Windows CI 编译 PASS，run `45743155473`
 - Windows 到 Windows 真实会话：未测试
 
 ## 已知限制
