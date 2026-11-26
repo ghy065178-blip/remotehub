@@ -108,7 +108,7 @@ bool SendInputAdapter::session_active() const noexcept {
     return session_active_;
 }
 
-bool SendInputAdapter::send(const INPUT& input) {
+bool SendInputAdapter::send(INPUT input) {
     return SendInput(1, &input, sizeof(INPUT)) == 1;
 }
 

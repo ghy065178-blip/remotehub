@@ -29,7 +29,7 @@ public:
     bool session_active() const noexcept;
 
 private:
-    bool send(const INPUT& input);
+    bool send(INPUT input);
     bool session_active_ = false;
     std::unordered_set<std::uint16_t> pressed_keys_;
 };
