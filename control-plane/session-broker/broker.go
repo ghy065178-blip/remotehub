@@ -330,6 +330,10 @@ func (b *Broker) CreateSession(operator string, req hubclient.CreateSessionReque
 		RequestedResolution: res,
 		RequestedFPS:        fps,
 		RequestedBitrateBPS: bitrate,
+		RequestedCodec:      req.RequestedCodec,
+		RequestedYUV444:     req.RequestedYUV444,
+		RequestedHDR:        req.RequestedHDR,
+		PerformanceOverlay:  req.PerformanceOverlay,
 		Permissions:         req.Permissions,
 		Adapter:             adapter,
 		NetworkPath:         networkPath,
@@ -554,6 +558,10 @@ func (b *Broker) StartSession(sessionID string) (model.SessionTicket, error) {
 		RequestedHeight:    h,
 		RequestedFPS:       sess.RequestedFPS,
 		RequestedBitrateKB: sess.RequestedBitrateBPS / 1000,
+		RequestedCodec:     sess.RequestedCodec,
+		RequestedYUV444:    sess.RequestedYUV444,
+		RequestedHDR:       sess.RequestedHDR,
+		PerformanceOverlay: sess.PerformanceOverlay,
 		ExpiresAt:          now.Add(2 * time.Minute),
 	}, nil
 }

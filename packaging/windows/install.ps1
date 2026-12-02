@@ -2,7 +2,9 @@
   [string]$InstallDir = "$env:LOCALAPPDATA\RemoteHub",
   [string]$HubUrl = "",
   [string]$EnrollCode = "",
-  [string]$DeviceName = $env:COMPUTERNAME
+  [string]$DeviceName = $env:COMPUTERNAME,
+  [switch]$AutoInstallUpstreams = $true,
+  [switch]$SkipTailscale = $false
 )
 
 $ErrorActionPreference = "Stop"
@@ -21,6 +23,12 @@ if (Test-Path "$SourceDir\licenses") {
   Copy-Item -Recurse -Force "$SourceDir\licenses" "$InstallDir\licenses"
 }
 
+if ($AutoInstallUpstreams) {
+  Write-Host "Auto-provisioning sidecar engines (RustDesk, Sunshine, Moonlight, Tailscale)..."
+  $tsFlag = if ($SkipTailscale) { "-tailscale=false" } else { "-tailscale=true" }
+  & (Join-Path $InstallDir "remotehub.exe") setup -role both $tsFlag -apply
+}
+
 # Create Start Menu shortcut
 $StartMenu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
 $ShortcutPath = Join-Path $StartMenu "RemoteHub.lnk"
@@ -28,7 +36,7 @@ $WshShell = New-Object -ComObject WScript.Shell
 $Shortcut = $WshShell.CreateShortcut($ShortcutPath)
 $Shortcut.TargetPath = Join-Path $InstallDir "Start-RemoteHub.bat"
 $Shortcut.WorkingDirectory = $InstallDir
-$Shortcut.Description = "RemoteHub 双栈远程控制中心"
+$Shortcut.Description = "RemoteHub 双栈原画高刷远程控制中心"
 $Shortcut.Save()
 Write-Host "Created Start Menu shortcut: $ShortcutPath"
 

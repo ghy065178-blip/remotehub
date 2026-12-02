@@ -28,6 +28,10 @@ type ConnectRequest struct {
 	RequestedResolution string
 	RequestedFPS        int
 	RequestedBitrateBPS int64
+	RequestedCodec      string
+	RequestedYUV444     bool
+	RequestedHDR        bool
+	PerformanceOverlay  bool
 	Permissions         model.Permissions
 	ControllerAddresses []model.Address
 }
@@ -182,6 +186,10 @@ func (r *Runner) prepareAndApprove(ctx context.Context, req ConnectRequest) (mod
 		RequestedResolution: req.RequestedResolution,
 		RequestedFPS:        req.RequestedFPS,
 		RequestedBitrateBPS: req.RequestedBitrateBPS,
+		RequestedCodec:      req.RequestedCodec,
+		RequestedYUV444:     req.RequestedYUV444,
+		RequestedHDR:        req.RequestedHDR,
+		PerformanceOverlay:  req.PerformanceOverlay,
 		Permissions:         req.Permissions,
 	})
 	if err != nil {

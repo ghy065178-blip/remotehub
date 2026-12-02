@@ -2,17 +2,22 @@ package shell
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"remotehub/console"
+	"remotehub/host-agent/capability-probe"
 	"remotehub/host-agent/moonlight-adapter"
+	"remotehub/pkg/bootstrap"
 	"remotehub/pkg/hubclient"
 	"remotehub/pkg/model"
+	"remotehub/pkg/netdiag"
 )
 
 type ControllerConfig struct {
@@ -21,6 +26,7 @@ type ControllerConfig struct {
 	ControllerDeviceID  string          `json:"controller_device_id,omitempty"`
 	ControllerName      string          `json:"controller_name,omitempty"`
 	RustDeskPath        string          `json:"rustdesk_path,omitempty"`
+	SunshinePath        string          `json:"sunshine_path,omitempty"`
 	MoonlightPath       string          `json:"moonlight_path,omitempty"`
 	RustDeskRequestAppr bool            `json:"rustdesk_request_approval,omitempty"`
 	ForbiddenHosts      []string        `json:"forbidden_hosts,omitempty"`
@@ -86,9 +92,16 @@ func SaveControllerConfig(path string, cfg ControllerConfig) error {
 
 func ResolvePreset(preset string) (res string, fps int, bitrate int64) {
 	if p, ok := moonlight.Presets[preset]; ok {
-		return "1920x1080", p.FPS, p.BitrateKbps * 1000
+		return fmt.Sprintf("%dx%d", p.Width, p.Height), p.FPS, p.BitrateKbps * 1000
 	}
 	return "1920x1080", 60, 12000000
+}
+
+func ResolvePresetFull(preset string) (res string, fps int, bitrate int64, codec string, yuv444 bool) {
+	if p, ok := moonlight.Presets[preset]; ok {
+		return fmt.Sprintf("%dx%d", p.Width, p.Height), p.FPS, p.BitrateKbps * 1000, p.Codec, p.YUV444
+	}
+	return "1920x1080", 60, 12000000, "", false
 }
 
 func UIHandler(cfg ControllerConfig, runner *Runner) http.Handler {
@@ -102,24 +115,124 @@ func UIHandler(cfg ControllerConfig, runner *Runner) http.Handler {
 		})
 	})
 
+	mux.HandleFunc("GET /api/shell/env", func(w http.ResponseWriter, r *http.Request) {
+		envRep := bootstrap.Inspect(bootstrap.InspectOptions{
+			RustDeskPath:  cfg.RustDeskPath,
+			SunshinePath:  cfg.SunshinePath,
+			MoonlightPath: cfg.MoonlightPath,
+		})
+		netRep := netdiag.Diagnose(r.Context(), nil)
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"environment": envRep,
+			"network":     netRep,
+			"presets":     moonlight.Presets,
+		})
+	})
+
+	mux.HandleFunc("POST /api/shell/bootstrap", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Role             string `json:"role"`
+			IncludeTailscale bool   `json:"include_tailscale"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		steps, err := bootstrap.BuildInstallPlan(runtime.GOOS, req.Role, req.IncludeTailscale)
+		if err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			_ = json.NewEncoder(w).Encode(model.APIError{Error: "bootstrap_unsupported", Detail: err.Error()})
+			return
+		}
+		envNow := bootstrap.Inspect(bootstrap.InspectOptions{
+			RustDeskPath:  cfg.RustDeskPath,
+			SunshinePath:  cfg.SunshinePath,
+			MoonlightPath: cfg.MoonlightPath,
+		})
+		installed := make(map[string]bool)
+		for _, c := range envNow.Components {
+			installed[c.Name] = c.Installed
+		}
+
+		type stepRes struct {
+			Component string `json:"component"`
+			Status    string `json:"status"`
+			Detail    string `json:"detail,omitempty"`
+		}
+		var results []stepRes
+		for _, st := range steps {
+			if installed[st.Component] {
+				results = append(results, stepRes{Component: st.Component, Status: "already_installed"})
+				continue
+			}
+			out, execErr := bootstrap.ExecuteStep(r.Context(), st)
+			if execErr != nil {
+				results = append(results, stepRes{Component: st.Component, Status: "failed", Detail: execErr.Error() + " " + strings.TrimSpace(out)})
+			} else {
+				results = append(results, stepRes{Component: st.Component, Status: "installed"})
+			}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"results": results,
+			"environment": bootstrap.Inspect(bootstrap.InspectOptions{
+				RustDeskPath:  cfg.RustDeskPath,
+				SunshinePath:  cfg.SunshinePath,
+				MoonlightPath: cfg.MoonlightPath,
+			}),
+		})
+	})
+
 	mux.HandleFunc("POST /api/shell/connect", func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
-			DeviceID string `json:"device_id"`
-			Mode     string `json:"mode"`
-			Preset   string `json:"preset"`
+			DeviceID           string `json:"device_id"`
+			Mode               string `json:"mode"`
+			Preset             string `json:"preset"`
+			CustomResolution   string `json:"custom_resolution"`
+			CustomFPS          int    `json:"custom_fps"`
+			CustomBitrateMbps  int64  `json:"custom_bitrate_mbps"`
+			Codec              string `json:"codec"`
+			YUV444             bool   `json:"yuv444"`
+			HDR                bool   `json:"hdr"`
+			PerformanceOverlay bool   `json:"performance_overlay"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			w.WriteHeader(http.StatusBadRequest)
 			_ = json.NewEncoder(w).Encode(model.APIError{Error: model.ErrInvalidRequest, Detail: err.Error()})
 			return
 		}
-		res, fps, bps := ResolvePreset(req.Preset)
+		res, fps, bps, codec, yuv := ResolvePresetFull(req.Preset)
+		if req.CustomResolution != "" {
+			res = req.CustomResolution
+		}
+		if req.CustomFPS > 0 {
+			fps = req.CustomFPS
+		}
+		if req.CustomBitrateMbps > 0 {
+			bps = req.CustomBitrateMbps * 1000000
+		}
+		if req.Codec != "" {
+			codec = req.Codec
+		}
+		if req.YUV444 {
+			yuv = true
+		}
+
+		addrs := cfg.ControllerAddresses
+		if len(addrs) == 0 {
+			probed := probe.Probe(r.Context(), probe.Options{})
+			addrs = probed.Network.Addresses
+		}
+
 		sess, err := runner.StartAsync(r.Context(), ConnectRequest{
 			DeviceID:            req.DeviceID,
 			Mode:                req.Mode,
 			RequestedResolution: res,
 			RequestedFPS:        fps,
 			RequestedBitrateBPS: bps,
+			RequestedCodec:      codec,
+			RequestedYUV444:     yuv,
+			RequestedHDR:        req.HDR,
+			PerformanceOverlay:  req.PerformanceOverlay,
+			ControllerAddresses: addrs,
 			Permissions:         model.Permissions{View: true, Input: true},
 		})
 		if err != nil {
@@ -150,5 +263,4 @@ func UIHandler(cfg ControllerConfig, runner *Runner) http.Handler {
 	return mux
 }
 
-var _ = strings.TrimSpace
 var _ = hubclient.New

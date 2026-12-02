@@ -124,6 +124,10 @@ type CreateSessionRequest struct {
 	RequestedResolution string            `json:"requested_resolution,omitempty"`
 	RequestedFPS        int               `json:"requested_fps,omitempty"`
 	RequestedBitrateBPS int64             `json:"requested_bitrate_bps,omitempty"`
+	RequestedCodec      string            `json:"requested_codec,omitempty"`
+	RequestedYUV444     bool              `json:"requested_yuv444,omitempty"`
+	RequestedHDR        bool              `json:"requested_hdr,omitempty"`
+	PerformanceOverlay  bool              `json:"performance_overlay,omitempty"`
 	Permissions         model.Permissions `json:"permissions"`
 }
 

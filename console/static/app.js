@@ -15,7 +15,11 @@ const REASON_LABELS = {
 const PRESET_CONFIG = {
   "1080p60": { resolution: "1920x1080", fps: 60, bitrate_bps: 12000000 },
   "1080p120": { resolution: "1920x1080", fps: 120, bitrate_bps: 30000000 },
-  "1080p144": { resolution: "1920x1080", fps: 144, bitrate_bps: 30000000 }
+  "1080p144": { resolution: "1920x1080", fps: 144, bitrate_bps: 30000000 },
+  "1080p240": { resolution: "1920x1080", fps: 240, bitrate_bps: 40000000 },
+  "1440p144": { resolution: "2560x1440", fps: 144, bitrate_bps: 40000000 },
+  "1440p165": { resolution: "2560x1440", fps: 165, bitrate_bps: 50000000 },
+  "4k120": { resolution: "3840x2160", fps: 120, bitrate_bps: 60000000 }
 };
 
 function translateCodes(codes) {
@@ -66,7 +70,7 @@ async function detectMode() {
     const info = await apiFetch("/api/shell/info");
     if (info && info.mode === "shell") {
       isShellMode = true;
-      document.getElementById("mode-badge").textContent = "桌面控制端";
+      document.getElementById("mode-badge").textContent = "一体桌面控制台";
       document.getElementById("token-box").style.display = "none";
       return;
     }
@@ -121,7 +125,7 @@ window.copyText = async (text) => {
 function renderDevices(devices) {
   const grid = document.getElementById("devices-grid");
   if (!devices || !devices.length) {
-    grid.innerHTML = `<div class="card">暂无已注册设备。请先在目标主机运行 remotehub-agent enroll 与 run。</div>`;
+    grid.innerHTML = `<div class="card">暂无已注册设备。请点击上方“环境装配与异地体检”确认双端环境并启动 Host Agent。</div>`;
     return;
   }
   grid.innerHTML = devices.map((d) => {
@@ -135,7 +139,7 @@ function renderDevices(devices) {
     const netPaths = [];
     if (d.network && d.network.lan) netPaths.push("局域网");
     if (d.network && d.network.ipv6) netPaths.push("IPv6");
-    if (d.network && d.network.wireguard) netPaths.push("WireGuard");
+    if (d.network && d.network.wireguard) netPaths.push("Tailscale/WireGuard");
     const reasonLines = [];
     if (!sup.available) reasonLines.push(`普通协助不可用：${translateCodes(sup.reasons)}`);
     if (!hf.available) reasonLines.push(`高刷新不可用：${translateCodes(hf.reasons)}`);
@@ -161,7 +165,7 @@ function renderDevices(devices) {
         ${reasonLines.length ? `<div class="reasons">${reasonLines.map(escHTML).join("<br/>")}</div>` : ""}
         <div class="actions">
           <button class="btn" ${sup.available && !busyLease ? "" : "disabled"} onclick="startSession('${escHTML(d.device_id)}','support')">普通远程协助</button>
-          <button class="btn high" ${hf.available && !busyLease ? "" : "disabled"} onclick="startSession('${escHTML(d.device_id)}','high_fps')">高刷新</button>
+          <button class="btn high" ${hf.available && !busyLease ? "" : "disabled"} onclick="startSession('${escHTML(d.device_id)}','high_fps')">原画高刷新</button>
           <button class="btn danger" onclick="revokeDevice('${escHTML(d.device_id)}')">撤销设备</button>
         </div>
       </div>
@@ -186,7 +190,7 @@ function renderSessions(sessions) {
         </div>
         <div class="meta">
           <b>目标设备：</b>${escHTML(s.device_id)} · <b>网络路径：</b>${escHTML(s.network_path || "未知")} ·
-          <b>目标配置：</b>${escHTML(s.requested_resolution)} @ ${escHTML(s.requested_fps)}fps
+          <b>画质配置：</b>${escHTML(s.requested_resolution)} @ ${escHTML(s.requested_fps)}Hz / ${Math.round((s.requested_bitrate_bps || 0) / 1000000)} Mbps ${s.requested_codec ? `(${escHTML(s.requested_codec)})` : ""} ${s.requested_yuv444 ? "YUV444" : ""}
           ${s.error_code ? `<br/><b>错误：</b>${escHTML(s.error_code)} ${escHTML(s.error_detail || "")}` : ""}
         </div>
         <div class="stats-grid">
@@ -220,6 +224,75 @@ function renderAudit(entries) {
   `).join("");
 }
 
+async function refreshSetupPanel() {
+  const panel = document.getElementById("setup-panel");
+  if (!isShellMode) {
+    panel.innerHTML = `<div class="card">
+      <div class="card-title">移动端 / 浏览器远程模式</div>
+      <div class="meta">当前通过 Hub 网页控制台访问。请在目标电脑运行桌面版 <b>RemoteHub</b> 执行“一键装配环境”，并在手机安装 RustDesk 与 Moonlight 客户端以便一键深链接拉起。</div>
+    </div>`;
+    return;
+  }
+  try {
+    const data = await apiFetch("/api/shell/env");
+    const env = data.environment || {};
+    const net = data.network || {};
+    const compHTML = (env.components || []).map((c) => `
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">${escHTML(c.display_name)}</div>
+          <span class="pill ${c.installed ? "online" : "offline"}">${c.installed ? "已就绪" : "未安装"}</span>
+        </div>
+        <div class="meta">
+          <b>固定版本：</b>${escHTML(c.version)} · <b>许可证：</b>${escHTML(c.license)}<br/>
+          <b>路径 / 安装命令：</b><code>${escHTML(c.installed ? c.path : c.install_hint)}</code>
+        </div>
+        ${!c.installed ? `<div class="actions"><a class="btn secondary" href="${escHTML(c.download_url)}" target="_blank">官方发布页</a></div>` : ""}
+      </div>
+    `).join("");
+
+    panel.innerHTML = `
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">异地跨网高刷体检（办公室 ↔ 宿舍）</div>
+          <span class="pill ${net.high_fps_cross_net_ready ? "online" : "offline"}">${net.high_fps_cross_net_ready ? "具备跨网高刷路径" : "暂仅支持普通协助"}</span>
+        </div>
+        <div class="meta">
+          <div><b>诊断结论：</b>${escHTML(net.summary_cn || "")}</div>
+          <div><b>局域网 IPv4：</b>${escHTML((net.lan_ipv4 || []).join(", ") || "无")}</div>
+          <div><b>公网 IPv6：</b>${escHTML((net.public_ipv6 || []).join(", ") || "未检测到")}</div>
+          <div><b>Tailscale / WireGuard 虚拟 IP：</b>${escHTML((net.overlay_ips || []).join(", ") || "未检测到")} ${net.tailscale_backend_state ? `(${escHTML(net.tailscale_backend_state)})` : ""}</div>
+        </div>
+        <div class="reasons">${(net.guidance_cn || []).map(escHTML).join("<br/>")}</div>
+        <div class="actions">
+          <button class="btn high" id="bootstrap-all-btn" onclick="runAutoBootstrap()">一键自动装配缺失引擎 + Tailscale 异地组网</button>
+        </div>
+      </div>
+      <div class="grid">${compHTML}</div>
+    `;
+  } catch (e) {
+    panel.innerHTML = `<div class="card">加载环境信息失败：${escHTML(e.message)}</div>`;
+  }
+}
+
+window.runAutoBootstrap = async () => {
+  const btn = document.getElementById("bootstrap-all-btn");
+  if (btn) { btn.disabled = true; btn.textContent = "正在通过系统包管理器自动装配，请稍候…"; }
+  try {
+    const res = await apiFetch("/api/shell/bootstrap", {
+      method: "POST",
+      body: JSON.stringify({ role: "both", include_tailscale: true })
+    });
+    const summary = (res.results || []).map((r) => `${r.component}: ${r.status}${r.detail ? " (" + r.detail + ")" : ""}`).join("\n");
+    alert("自动装配执行完成：\n" + summary);
+    await refreshSetupPanel();
+  } catch (e) {
+    alert("自动装配失败：" + e.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "一键自动装配缺失引擎 + Tailscale 异地组网"; }
+  }
+};
+
 async function waitForApproval(sessionId, timeoutMs = 120000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -235,16 +308,36 @@ async function waitForApproval(sessionId, timeoutMs = 120000) {
 
 window.startSession = async (deviceId, mode) => {
   const presetKey = document.getElementById("preset-select").value;
-  const preset = PRESET_CONFIG[presetKey] || PRESET_CONFIG["1080p60"];
+  const preset = PRESET_CONFIG[presetKey] || PRESET_CONFIG["1080p144"];
+  const codec = document.getElementById("codec-select").value;
+  const customFps = parseInt(document.getElementById("custom-fps").value || "0", 10) || 0;
+  const customMbps = parseInt(document.getElementById("custom-mbps").value || "0", 10) || 0;
+  const yuv444 = document.getElementById("opt-yuv444").checked;
+  const hdr = document.getElementById("opt-hdr").checked;
+  const overlay = document.getElementById("opt-overlay").checked;
+
   try {
     if (isShellMode) {
       await apiFetch("/api/shell/connect", {
         method: "POST",
-        body: JSON.stringify({ device_id: deviceId, mode, preset: presetKey }),
+        body: JSON.stringify({
+          device_id: deviceId,
+          mode,
+          preset: presetKey,
+          custom_fps: customFps,
+          custom_bitrate_mbps: customMbps,
+          codec,
+          yuv444,
+          hdr,
+          performance_overlay: overlay
+        }),
       });
       await refreshAll();
       return;
     }
+
+    const reqFPS = customFps > 0 ? customFps : preset.fps;
+    const reqBps = customMbps > 0 ? customMbps * 1000000 : preset.bitrate_bps;
 
     showHandoff(`正在向设备 <b>${escHTML(deviceId)}</b> 发起 <b>${escHTML(mode)}</b> 会话，等待目标端用户确认…`);
     const s = await apiFetch("/v1/sessions", {
@@ -254,8 +347,12 @@ window.startSession = async (deviceId, mode) => {
         controller_name: /Android|iPhone|iPad/i.test(navigator.userAgent) ? "mobile-web" : "web-console",
         mode,
         requested_resolution: preset.resolution,
-        requested_fps: preset.fps,
-        requested_bitrate_bps: preset.bitrate_bps,
+        requested_fps: reqFPS,
+        requested_bitrate_bps: reqBps,
+        requested_codec: codec,
+        requested_yuv444: yuv444,
+        requested_hdr: hdr,
+        performance_overlay: overlay,
         permissions: { view: true, input: true }
       }),
     });
@@ -268,7 +365,7 @@ window.startSession = async (deviceId, mode) => {
       const deepLink = `rustdesk://${encodeURIComponent(ticket.target_peer_id)}`;
       showHandoff(`
         <div><b>目标端已同意 RustDesk 普通远程协助！</b></div>
-        <div>Peer ID：<code>${escHTML(ticket.target_peer_id)}</code>（零密码模式，请在 RustDesk 中连接）</div>
+        <div>Peer ID：<code>${escHTML(ticket.target_peer_id)}</code>（零密码模式）</div>
         <div class="handoff-actions">
           <a class="btn" href="${deepLink}">一键打开 RustDesk 客户端</a>
           <button class="btn secondary" onclick="copyText('${escHTML(ticket.target_peer_id)}')">复制 Peer ID</button>
@@ -280,8 +377,8 @@ window.startSession = async (deviceId, mode) => {
         ? `<div><b>首次配对一次性 PIN（仅显示本次）：</b><code>${escHTML(ticket.pairing_pin)}</code></div>`
         : `<div>该控制端已配对或无需再次配对。</div>`;
       showHandoff(`
-        <div><b>目标端已同意高刷新会话（Sunshine / Moonlight）！</b></div>
-        <div>主机地址：<code>${escHTML(ticket.target_host_ip)}</code>（路径：${escHTML(ticket.network_path)}，配置：${escHTML(ticket.requested_width)}×${escHTML(ticket.requested_height)} @ ${escHTML(ticket.requested_fps)}Hz / ${escHTML(ticket.requested_bitrate_kbps)} Kbps）</div>
+        <div><b>目标端已同意原画高刷新会话（Sunshine / Moonlight）！</b></div>
+        <div>主机地址：<code>${escHTML(ticket.target_host_ip)}</code>（路径：${escHTML(ticket.network_path)}，配置：${escHTML(ticket.requested_width)}×${escHTML(ticket.requested_height)} @ ${escHTML(ticket.requested_fps)}Hz / ${escHTML(ticket.requested_bitrate_kbps)} Kbps / ${escHTML(ticket.requested_codec || "HEVC")}）</div>
         ${pinInfo}
         <div class="handoff-actions">
           <button class="btn high" onclick="copyText('${escHTML(ticket.target_host_ip)}')">复制主机 IP 到 Moonlight</button>
@@ -333,6 +430,7 @@ async function refreshAll() {
     const aud = await apiFetch("/v1/audit?limit=50");
     renderAudit(aud.entries || []);
   } catch {}
+  await refreshSetupPanel();
 }
 
 document.querySelectorAll(".tab").forEach((btn) => {

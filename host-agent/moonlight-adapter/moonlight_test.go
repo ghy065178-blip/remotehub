@@ -58,6 +58,32 @@ func TestControllerSpecsAndNeverHBBR(t *testing.T) {
 	if _, err := StreamSpec("198.51.100.99", "Desktop", 1920, 1080, 120, 30000, "", "", []string{"198.51.100.99:21117"}); err == nil {
 		t.Fatalf("expected hbbr host rejection")
 	}
+
+	// Ultra high refresh 240Hz + 40 Mbps + AV1 + YUV444 + HDR + performance overlay
+	ultraArgs, err := StreamSpecOptions(StreamOptions{
+		Host:               "100.64.0.9",
+		App:                "Desktop",
+		Width:              2560,
+		Height:             1440,
+		FPS:                240,
+		BitrateKbps:        40000,
+		DisplayMode:        "fullscreen",
+		Codec:              "AV1",
+		YUV444:             true,
+		HDR:                true,
+		PerformanceOverlay: true,
+	}, []string{"198.51.100.99"})
+	if err != nil {
+		t.Fatalf("ultra stream spec: %v", err)
+	}
+	for _, flag := range []string{"2560x1440", "240", "40000", "AV1", "--yuv444", "--hdr", "--performance-overlay"} {
+		if !slices.Contains(ultraArgs, flag) {
+			t.Fatalf("expected flag %q in ultraArgs=%v", flag, ultraArgs)
+		}
+	}
+	if _, err := StreamSpecOptions(StreamOptions{Host: "100.64.0.9", FPS: 999, BitrateKbps: 30000}, nil); err == nil {
+		t.Fatalf("expected error for fps > 480")
+	}
 }
 
 func TestSubmitPIN_DelayedPoll_IPMatch_AndNoOriginReferer(t *testing.T) {

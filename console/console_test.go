@@ -15,10 +15,13 @@ func TestEmbeddedPWAAssets(t *testing.T) {
 		path    string
 		contain string
 	}{
-		{"/", "RemoteHub"},
+		{"/", "1080p240"},
+		{"/", "opt-yuv444"},
+		{"/", "setup-tab-btn"},
 		{"/manifest.webmanifest", "standalone"},
 		{"/icon.svg", "<svg"},
 		{"/app.js", "rustdesk://"},
+		{"/app.js", "/api/shell/bootstrap"},
 		{"/style.css", "@media (max-width: 640px)"},
 	} {
 		rec := httptest.NewRecorder()

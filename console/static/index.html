@@ -31,6 +31,7 @@
   <nav class="tabs">
     <button class="tab active" data-tab="devices">设备目录</button>
     <button class="tab" data-tab="sessions">活动会话</button>
+    <button class="tab" data-tab="setup" id="setup-tab-btn">环境装配与异地体检</button>
     <button class="tab" data-tab="audit" id="audit-tab-btn">审计日志</button>
   </nav>
 
@@ -40,20 +41,52 @@
     <section id="tab-devices" class="panel active">
       <div class="controls-bar">
         <label class="preset-label">
-          <span>高刷新预设：</span>
+          <span>原画 / 高刷新预设：</span>
           <select id="preset-select">
             <option value="1080p60">1080p / 60 Hz (12 Mbps)</option>
-            <option value="1080p120" selected>1080p / 120 Hz (30 Mbps)</option>
-            <option value="1080p144">1080p / 144 Hz (30 Mbps)</option>
+            <option value="1080p120">1080p / 120 Hz (30 Mbps 原画)</option>
+            <option value="1080p144" selected>1080p / 144 Hz (30 Mbps 原画)</option>
+            <option value="1080p240">1080p / 240 Hz (40 Mbps 超高刷)</option>
+            <option value="1440p144">2K 1440p / 144 Hz (40 Mbps 原画)</option>
+            <option value="1440p165">2K 1440p / 165 Hz (50 Mbps 超高刷)</option>
+            <option value="4k120">4K 2160p / 120 Hz (60 Mbps 原画)</option>
           </select>
         </label>
-        <span class="hint">普通远程协助走 RustDesk（直连 / hbbr），高刷新走 Sunshine/Moonlight（局域网 / IPv6 / WireGuard，严禁走 hbbr）。</span>
+        <label class="preset-label">
+          <span>编码：</span>
+          <select id="codec-select">
+            <option value="HEVC" selected>HEVC (H.265 推荐)</option>
+            <option value="AV1">AV1 (同码率更清晰)</option>
+            <option value="H.264">H.264 (最高兼容)</option>
+            <option value="auto">自动</option>
+          </select>
+        </label>
+        <label class="preset-label">
+          <span>自定义 FPS：</span>
+          <input id="custom-fps" type="number" min="30" max="480" placeholder="按预设" style="width:80px" />
+        </label>
+        <label class="preset-label">
+          <span>自定义码率(Mbps)：</span>
+          <input id="custom-mbps" type="number" min="5" max="150" placeholder="按预设" style="width:84px" />
+        </label>
+        <label class="check-label"><input type="checkbox" id="opt-yuv444" /> YUV 4:4:4 锐利文字</label>
+        <label class="check-label"><input type="checkbox" id="opt-hdr" /> HDR</label>
+        <label class="check-label"><input type="checkbox" id="opt-overlay" /> 性能浮层</label>
+      </div>
+      <div class="hint" style="margin-bottom:14px;">
+        普通协助走 RustDesk（支持弱网中继），原画高刷新（30M+ / 144–240Hz）走 Sunshine/Moonlight 直连（局域网 / 公网 IPv6 / Tailscale P2P，严禁走 hbbr）。
       </div>
       <div id="devices-grid" class="grid"></div>
     </section>
 
     <section id="tab-sessions" class="panel">
       <div id="sessions-list" class="stack"></div>
+    </section>
+
+    <section id="tab-setup" class="panel">
+      <div id="setup-panel" class="stack">
+        <div class="card">正在读取本机组件状态与异地网络体检…</div>
+      </div>
     </section>
 
     <section id="tab-audit" class="panel">

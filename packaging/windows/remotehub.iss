@@ -38,6 +38,8 @@ Name: "{commondesktop}\RemoteHub"; Filename: "{app}\Start-RemoteHub.bat"; Tasks:
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional icons:"
+Name: "autoprovision"; Description: "Auto-install RustDesk + Sunshine + Moonlight + Tailscale via winget (recommended)"; GroupDescription: "Sidecar Engines:"
 
 [Run]
+Filename: "{app}\remotehub.exe"; Parameters: "setup -role both -tailscale=true -apply"; Description: "Provision RustDesk, Sunshine, Moonlight, and Tailscale"; Tasks: autoprovision; Flags: runhidden waituntilterminated
 Filename: "{app}\Start-RemoteHub.bat"; Description: "Launch RemoteHub Console"; Flags: nowait postinstall skipifsilent

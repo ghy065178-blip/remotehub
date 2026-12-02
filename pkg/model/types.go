@@ -161,6 +161,10 @@ type SessionRecord struct {
 	RequestedResolution string        `json:"requested_resolution"`
 	RequestedFPS        int           `json:"requested_fps"`
 	RequestedBitrateBPS int64         `json:"requested_bitrate_bps"`
+	RequestedCodec      string        `json:"requested_codec,omitempty"`
+	RequestedYUV444     bool          `json:"requested_yuv444,omitempty"`
+	RequestedHDR        bool          `json:"requested_hdr,omitempty"`
+	PerformanceOverlay  bool          `json:"performance_overlay,omitempty"`
 	Permissions         Permissions   `json:"permissions"`
 	Adapter             string        `json:"adapter"`
 	NetworkPath         string        `json:"network_path,omitempty"`
@@ -203,6 +207,10 @@ type SessionTicket struct {
 	RequestedHeight    int       `json:"requested_height,omitempty"`
 	RequestedFPS       int       `json:"requested_fps,omitempty"`
 	RequestedBitrateKB int64     `json:"requested_bitrate_kbps,omitempty"`
+	RequestedCodec     string    `json:"requested_codec,omitempty"`
+	RequestedYUV444    bool      `json:"requested_yuv444,omitempty"`
+	RequestedHDR       bool      `json:"requested_hdr,omitempty"`
+	PerformanceOverlay bool      `json:"performance_overlay,omitempty"`
 	ExpiresAt          time.Time `json:"expires_at"`
 }
 

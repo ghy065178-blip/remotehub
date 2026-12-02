@@ -12,7 +12,12 @@
     "fps": "--fps",
     "bitrate_kbps": "--bitrate",
     "display_mode": "--display-mode",
-    "video_codec": "--video-codec"
+    "video_codec": "--video-codec",
+    "hdr": "--hdr",
+    "yuv444": "--yuv444",
+    "frame_pacing": "--frame-pacing",
+    "no_vsync": "--no-vsync",
+    "performance_overlay": "--performance-overlay"
   },
   "default_paths": {
     "darwin": "/Applications/Moonlight.app/Contents/MacOS/Moonlight",

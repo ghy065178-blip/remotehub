@@ -64,17 +64,19 @@ func (l *Launcher) StartClient(ticket model.SessionTicket) (*exec.Cmd, error) {
 		if !ok {
 			return nil, errors.New(model.ErrUpstreamNotInstalled)
 		}
-		args, err := moonlight.StreamSpec(
-			ticket.TargetHostIP,
-			"Desktop",
-			ticket.RequestedWidth,
-			ticket.RequestedHeight,
-			ticket.RequestedFPS,
-			ticket.RequestedBitrateKB,
-			"fullscreen",
-			"",
-			l.ForbiddenHosts,
-		)
+		args, err := moonlight.StreamSpecOptions(moonlight.StreamOptions{
+			Host:               ticket.TargetHostIP,
+			App:                "Desktop",
+			Width:              ticket.RequestedWidth,
+			Height:             ticket.RequestedHeight,
+			FPS:                ticket.RequestedFPS,
+			BitrateKbps:        ticket.RequestedBitrateKB,
+			DisplayMode:        "fullscreen",
+			Codec:              ticket.RequestedCodec,
+			YUV444:             ticket.RequestedYUV444,
+			HDR:                ticket.RequestedHDR,
+			PerformanceOverlay: ticket.PerformanceOverlay,
+		}, l.ForbiddenHosts)
 		if err != nil {
 			return nil, err
 		}
