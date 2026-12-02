@@ -390,7 +390,9 @@ window.startSession = async (deviceId, mode) => {
     await refreshAll();
   } catch (err) {
     hideHandoff();
-    const reasons = err.data && err.data.reasons ? translateCodes(err.data.reasons) : err.message;
+    const reasons = err.data && err.data.reasons && err.data.reasons.length
+      ? translateCodes(err.data.reasons)
+      : (err.data && err.data.detail ? `${err.message}: ${err.data.detail}` : err.message);
     alert("无法发起会话：" + reasons);
   }
 };

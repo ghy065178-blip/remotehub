@@ -160,14 +160,17 @@ func SelectPathWithConfig(controller, device []Address, forbidden, extraLANRaw, 
 		}
 	}
 
-	// 3. WireGuard / virtual overlay network
-	for _, c := range controller {
-		if _, ok := isWireGuardAddr(c, extraWG); !ok {
-			continue
-		}
-		for _, d := range allowedDevice {
-			if da, ok := isWireGuardAddr(d, extraWG); ok {
-				return PathWireGuard, da.String(), nil
+	// 3. WireGuard / virtual overlay network (prefer IPv4 over IPv6 ULA since Sunshine defaults to IPv4)
+	for _, wantV4 := range []bool{true, false} {
+		for _, c := range controller {
+			ca, ok := isWireGuardAddr(c, extraWG)
+			if !ok || ca.Is4() != wantV4 {
+				continue
+			}
+			for _, d := range allowedDevice {
+				if da, ok := isWireGuardAddr(d, extraWG); ok && da.Is4() == wantV4 {
+					return PathWireGuard, da.String(), nil
+				}
 			}
 		}
 	}

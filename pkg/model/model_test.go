@@ -130,13 +130,19 @@ func TestSelectPath_PriorityAndNeverHBBR(t *testing.T) {
 		t.Fatalf("expected %q, got %v", ErrNoDirectPath, err)
 	}
 
-	// WireGuard fallback
+	// WireGuard fallback: must prefer IPv4 (100.x.x.x) over IPv6 ULA (fd7a::) even if IPv6 appears first
 	path, host, err = SelectPath(
-		[]Address{{IP: "100.64.0.2", Kind: "wireguard"}},
-		[]Address{{IP: "100.64.0.9", Kind: "wireguard"}},
+		[]Address{
+			{IP: "fd7a:115c:a1e0::652a:9a37", Kind: "wireguard"},
+			{IP: "100.64.0.2", Kind: "wireguard"},
+		},
+		[]Address{
+			{IP: "fd7a:115c:a1e0::d001:5ef7", Kind: "wireguard"},
+			{IP: "100.64.0.9", Kind: "wireguard"},
+		},
 		[]string{"198.51.100.77"},
 	)
 	if err != nil || path != PathWireGuard || host != "100.64.0.9" {
-		t.Fatalf("expected wireguard 100.64.0.9, got path=%s host=%s err=%v", path, host, err)
+		t.Fatalf("expected wireguard IPv4 100.64.0.9, got path=%s host=%s err=%v", path, host, err)
 	}
 }
