@@ -1,0 +1,151 @@
+[
+  {
+    "name": "rustdesk",
+    "repo": "rustdesk/rustdesk",
+    "role": "general-remote-support-client-and-host",
+    "tag": "1.5.3",
+    "commit": "95cca3f661f635b3cc85c04935fe8d96d8f432ef",
+    "license_spdx": "AGPL-3.0-only",
+    "license_file": "upstream/licenses/rustdesk/LICENSE",
+    "build_deps": [
+      "Rust",
+      "Flutter",
+      "CMake",
+      "vcpkg / clang / Windows SDK / Xcode"
+    ],
+    "platforms": [
+      "windows",
+      "macos",
+      "linux",
+      "android",
+      "ios"
+    ],
+    "local_patches": []
+  },
+  {
+    "name": "rustdesk-server",
+    "repo": "rustdesk/rustdesk-server",
+    "role": "rendezvous-hbbs-and-relay-hbbr",
+    "tag": "1.1.16",
+    "commit": "73523b31cfd25d77dee862e6fc9f5e1fb5e485ef",
+    "license_spdx": "AGPL-3.0-only",
+    "license_file": "upstream/licenses/rustdesk-server/LICENSE",
+    "build_deps": [
+      "Rust",
+      "Cargo"
+    ],
+    "platforms": [
+      "linux",
+      "windows",
+      "macos"
+    ],
+    "local_patches": []
+  },
+  {
+    "name": "sunshine",
+    "repo": "LizardByte/Sunshine",
+    "role": "high-fps-gamestream-host",
+    "tag": "v2026.914.233613",
+    "commit": "63d35f702ee9e362e43263742981836ec0710384",
+    "license_spdx": "GPL-3.0-only",
+    "license_file": "upstream/licenses/sunshine/LICENSE",
+    "build_deps": [
+      "CMake",
+      "C++20 compiler",
+      "FFmpeg",
+      "Boost",
+      "OpenSSL",
+      "Node.js",
+      "Windows SDK / Xcode"
+    ],
+    "platforms": [
+      "windows",
+      "macos",
+      "linux"
+    ],
+    "local_patches": []
+  },
+  {
+    "name": "moonlight-qt",
+    "repo": "moonlight-stream/moonlight-qt",
+    "role": "high-fps-desktop-controller",
+    "tag": "v6.2.0",
+    "commit": "de2467e433821664cdd2224aad8c89a625be1ad9",
+    "license_spdx": "GPL-3.0-only",
+    "license_file": "upstream/licenses/moonlight-qt/LICENSE",
+    "build_deps": [
+      "Qt 6",
+      "CMake / qmake",
+      "FFmpeg",
+      "SDL2",
+      "OpenSSL",
+      "Windows SDK / Xcode"
+    ],
+    "platforms": [
+      "windows",
+      "macos",
+      "linux"
+    ],
+    "local_patches": []
+  },
+  {
+    "name": "moonlight-android",
+    "repo": "moonlight-stream/moonlight-android",
+    "role": "high-fps-android-controller-reference",
+    "tag": "v12.2",
+    "commit": "b48494cb96bff23d8886c4775cc4f39a1075495d",
+    "license_spdx": "GPL-3.0-only",
+    "license_file": "upstream/licenses/moonlight-android/LICENSE",
+    "build_deps": [
+      "Android SDK",
+      "Android NDK",
+      "Gradle",
+      "JDK"
+    ],
+    "platforms": [
+      "android"
+    ],
+    "local_patches": []
+  },
+  {
+    "name": "moonlight-ios",
+    "repo": "moonlight-stream/moonlight-ios",
+    "role": "high-fps-ios-controller-reference",
+    "tag": "v3.0.0",
+    "commit": "15fe5a06c29dbca9a8e0414e4f0e1d60b8fb6cb3",
+    "license_spdx": "GPL-3.0-only",
+    "license_file": "upstream/licenses/moonlight-ios/LICENSE",
+    "build_deps": [
+      "Xcode",
+      "iOS SDK",
+      "Swift / Objective-C"
+    ],
+    "platforms": [
+      "ios"
+    ],
+    "local_patches": []
+  },
+  {
+    "name": "moonlight-common-c",
+    "repo": "moonlight-stream/moonlight-common-c",
+    "role": "gamestream-protocol-c-core-reference",
+    "tag": "commit-ff760406382a",
+    "commit": "ff760406382ab819c1d371e954ac6a3de4f9984a",
+    "license_spdx": "GPL-3.0-only",
+    "license_file": "upstream/licenses/moonlight-common-c/LICENSE",
+    "build_deps": [
+      "CMake",
+      "C compiler",
+      "OpenSSL",
+      "enet"
+    ],
+    "platforms": [
+      "windows",
+      "macos",
+      "linux",
+      "android",
+      "ios"
+    ],
+    "local_patches": []
+  }
+]

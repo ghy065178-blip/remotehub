@@ -1,0 +1,27 @@
+{
+  "upstream": "rustdesk",
+  "tag": "1.5.3",
+  "uri_scheme": "rustdesk://",
+  "flags": {
+    "get_id": "--get-id",
+    "connect": "--connect",
+    "request_approval": "--request-approval",
+    "option": "--option",
+    "config": "--config"
+  },
+  "options": {
+    "rendezvous_server": "custom-rendezvous-server",
+    "relay_server": "relay-server",
+    "key": "key"
+  },
+  "default_paths": {
+    "darwin": "/Applications/RustDesk.app/Contents/MacOS/RustDesk",
+    "windows": "C:\\Program Files\\RustDesk\\rustdesk.exe",
+    "linux": "rustdesk"
+  },
+  "config_paths": {
+    "darwin": "Library/Preferences/com.carriez.RustDesk/RustDesk.toml",
+    "windows": "RustDesk\\config\\RustDesk.toml",
+    "linux": ".config/rustdesk/RustDesk.toml"
+  }
+}

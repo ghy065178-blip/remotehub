@@ -1,0 +1,22 @@
+{
+  "upstream": "moonlight-qt",
+  "tag": "v6.2.0",
+  "stream_action": "stream",
+  "pair_action": "pair",
+  "quit_action": "quit",
+  "list_action": "list",
+  "pair_supported": true,
+  "args": {
+    "pin": "--pin",
+    "resolution": "--resolution",
+    "fps": "--fps",
+    "bitrate_kbps": "--bitrate",
+    "display_mode": "--display-mode",
+    "video_codec": "--video-codec"
+  },
+  "default_paths": {
+    "darwin": "/Applications/Moonlight.app/Contents/MacOS/Moonlight",
+    "windows": "C:\\Program Files\\Moonlight Game Streaming\\Moonlight.exe",
+    "linux": "moonlight"
+  }
+}

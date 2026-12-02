@@ -1,0 +1,28 @@
+{
+  "upstream": "sunshine",
+  "tag": "v2026.914.233613",
+  "ports": {
+    "nvhttp_http": 47989,
+    "nvhttp_https": 47984,
+    "web_api": 47990
+  },
+  "endpoints": {
+    "serverinfo": "/serverinfo",
+    "pin": "/api/pin",
+    "apps": "/api/apps",
+    "clients_list": "/api/clients/list"
+  },
+  "pin_requires_pairing_id": true,
+  "default_paths": {
+    "darwin": [
+      "/opt/homebrew/bin/sunshine",
+      "/Applications/Sunshine.app/Contents/MacOS/sunshine"
+    ],
+    "windows": [
+      "C:\\Program Files\\Sunshine\\sunshine.exe"
+    ],
+    "linux": [
+      "sunshine"
+    ]
+  }
+}

@@ -36,6 +36,10 @@ jobs:
         shell: bash
         run: python scripts/validate_docs.py
 
+      - name: Validate upstream pins and licenses
+        shell: bash
+        run: python scripts/check_upstream_versions.py
+
       - name: Configure CMake
         shell: bash
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -48,10 +52,23 @@ jobs:
         shell: bash
         run: ctest --test-dir build --build-config Release --output-on-failure
 
-      - name: Check Go formatting
+      - name: Check Go formatting (root and signaling)
         shell: bash
         run: |
-          test -z "$(gofmt -l server/signaling)"
+          test -z "$(gofmt -l pkg control-plane host-agent console desktop-shell cmd tests server/signaling)"
+
+      - name: Vet, test, and build RemoteHub Go module
+        shell: bash
+        run: |
+          go vet ./...
+          go test ./...
+          go build ./...
+
+      - name: Cross-compile RemoteHub targets
+        shell: bash
+        run: |
+          GOOS=windows GOARCH=amd64 go build ./...
+          GOOS=darwin GOARCH=arm64 go build ./...
 
       - name: Test and build signaling service
         shell: bash
@@ -59,4 +76,3 @@ jobs:
         run: |
           go test ./...
           go build ./...
-

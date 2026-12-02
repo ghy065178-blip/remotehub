@@ -1,3 +1,9 @@
+export GOCACHE := $(CURDIR)/.cache/go-build
+export GOMODCACHE := $(CURDIR)/.cache/go-mod
+export GOPATH := $(CURDIR)/.cache/gopath
+export GOTOOLCHAIN := local
+export GOFLAGS := -mod=mod
+
 CXX ?= c++
 BUILD_DIR ?= build
 CXXFLAGS ?= -std=c++20 -Wall -Wextra -Wpedantic
@@ -10,7 +16,7 @@ PHASE1_SOURCES := core/capture/src/capture.cpp core/input/src/input.cpp core/met
 PHASE1_TEST_SOURCE := tests/unit/phase1_core_tests.cpp
 PHASE1_TEST_BINARY := $(BUILD_DIR)/remote_control_phase1_core_tests
 
-.PHONY: test phase1-test docs server-test ci clean
+.PHONY: test phase1-test docs upstream-check go-test go-build go-cross dualstack-test server-test ci clean
 
 $(TEST_BINARY): $(PROTO_SOURCES) $(TEST_SOURCE) core/protocol/include/remote_control/protocol.hpp
 	@mkdir -p $(BUILD_DIR)
@@ -29,6 +35,35 @@ phase1-test: $(PHASE1_TEST_BINARY)
 docs:
 	python3 scripts/validate_docs.py
 
+upstream-check:
+	python3 scripts/check_upstream_versions.py
+
+go-test:
+	@if ! command -v go >/dev/null 2>&1; then \
+		echo "Go toolchain is required for go-test" >&2; \
+		exit 1; \
+	fi
+	@unformatted=$$(gofmt -l pkg control-plane host-agent console desktop-shell cmd tests 2>/dev/null); \
+	if [ -n "$$unformatted" ]; then \
+		echo "unformatted Go files:"; \
+		echo "$$unformatted"; \
+		exit 1; \
+	fi
+	go vet ./...
+	go test ./...
+
+go-build:
+	@mkdir -p $(BUILD_DIR)/bin
+	go build -o $(BUILD_DIR)/bin/hub-api ./cmd/hub-api
+	go build -o $(BUILD_DIR)/bin/remotehub-agent ./cmd/remotehub-agent
+	go build -o $(BUILD_DIR)/bin/remotehub ./cmd/remotehub
+
+go-cross:
+	GOOS=windows GOARCH=amd64 go build ./...
+	GOOS=darwin GOARCH=arm64 go build ./...
+
+dualstack-test: docs upstream-check go-test go-cross
+
 server-test:
 	@if ! command -v go >/dev/null 2>&1; then \
 		echo "Go toolchain is required for server-test" >&2; \
@@ -36,8 +71,7 @@ server-test:
 	fi
 	cd server/signaling && go test ./...
 
-ci: docs test server-test
+ci: docs test upstream-check go-test server-test
 
 clean:
 	rm -rf $(BUILD_DIR)
-
