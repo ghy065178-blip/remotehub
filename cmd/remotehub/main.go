@@ -5,12 +5,16 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"log"
+	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"syscall"
 	"time"
 
@@ -28,9 +32,10 @@ import (
 )
 
 func main() {
-	if len(os.Args) < 2 {
-		usage()
-		os.Exit(2)
+	// Native macOS .app / Windows double-click launch (no subcommand or Finder -psn_* flag).
+	if len(os.Args) < 2 || strings.HasPrefix(os.Args[1], "-psn_") {
+		runDesktopApp()
+		return
 	}
 	switch os.Args[1] {
 	case "login":
@@ -52,7 +57,76 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: remotehub <login|devices|connect|ui|setup|launch> [flags]")
+	fmt.Fprintln(os.Stderr, "usage: remotehub [login|devices|connect|ui|setup|launch] [flags]")
+}
+
+func openBrowser(targetURL string) {
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "darwin":
+		cmd = exec.Command("open", targetURL)
+	case "windows":
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", targetURL)
+	default:
+		cmd = exec.Command("xdg-open", targetURL)
+	}
+	_ = cmd.Start()
+}
+
+func isUIAlreadyRunning(uiListen string) bool {
+	client := &http.Client{Timeout: 500 * time.Millisecond}
+	resp, err := client.Get("http://" + uiListen + "/api/shell/info")
+	if err != nil {
+		return false
+	}
+	_, _ = io.Copy(io.Discard, resp.Body)
+	_ = resp.Body.Close()
+	return resp.StatusCode == http.StatusOK
+}
+
+func setupDesktopLogFile() {
+	var logDir string
+	switch runtime.GOOS {
+	case "darwin":
+		home, _ := os.UserHomeDir()
+		logDir = filepath.Join(home, "Library", "Logs", "RemoteHub")
+	case "windows":
+		base := os.Getenv("LOCALAPPDATA")
+		if base == "" {
+			base, _ = os.UserHomeDir()
+		}
+		logDir = filepath.Join(base, "RemoteHub", "Logs")
+	default:
+		home, _ := os.UserHomeDir()
+		logDir = filepath.Join(home, ".remotehub", "logs")
+	}
+	if err := os.MkdirAll(logDir, 0o755); err != nil {
+		return
+	}
+	f, err := os.OpenFile(filepath.Join(logDir, "ui.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	if err == nil {
+		log.SetOutput(io.MultiWriter(os.Stderr, f))
+	}
+}
+
+func runDesktopApp() {
+	setupDesktopLogFile()
+	uiListen := "127.0.0.1:47900"
+	if isUIAlreadyRunning(uiListen) {
+		log.Printf("RemoteHub UI already listening on %s, opening browser", uiListen)
+		openBrowser("http://" + uiListen)
+		return
+	}
+
+	cfgPath := shell.DefaultControllerConfigPath()
+	cfg, err := shell.LoadControllerConfig(cfgPath)
+	useEmbeddedHub := err != nil || cfg.HubURL == "" || strings.Contains(cfg.HubURL, "127.0.0.1:8780") || strings.Contains(cfg.HubURL, "localhost:8780")
+
+	args := []string{"-ui-listen", uiListen, "-open-browser"}
+	if useEmbeddedHub {
+		args = append(args, "-with-hub", "-hub-listen", "0.0.0.0:8780")
+	}
+	runLaunch(args)
 }
 
 func runLogin(args []string) {
@@ -171,6 +245,7 @@ func runUI(args []string) {
 	fs := flag.NewFlagSet("ui", flag.ExitOnError)
 	cfgPath := fs.String("config", shell.DefaultControllerConfigPath(), "controller config path")
 	listen := fs.String("listen", "127.0.0.1:47900", "local UI listen address")
+	openFlag := fs.Bool("open-browser", false, "open browser once UI listener is ready")
 	_ = fs.Parse(args)
 
 	cfg, err := shell.LoadControllerConfig(*cfgPath)
@@ -180,7 +255,7 @@ func runUI(args []string) {
 			StateDir: filepath.Join(filepath.Dir(*cfgPath), "sessions"),
 		}
 	}
-	serveLocalUI(cfg, *listen)
+	serveLocalUI(cfg, *listen, *openFlag)
 }
 
 func runSetup(args []string) {
@@ -227,8 +302,6 @@ func runSetup(args []string) {
 	}
 }
 
-// runLaunch provides an all-in-one single-software startup: optionally starts an embedded local Hub API
-// (auto-creating secret & default local operator token on first run) together with the unified local UI.
 func runLaunch(args []string) {
 	fs := flag.NewFlagSet("launch", flag.ExitOnError)
 	cfgPath := fs.String("config", shell.DefaultControllerConfigPath(), "controller config path")
@@ -236,7 +309,13 @@ func runLaunch(args []string) {
 	hubData := fs.String("hub-data", filepath.Join(filepath.Dir(shell.DefaultControllerConfigPath()), "hub-data"), "embedded Hub data dir")
 	hubListen := fs.String("hub-listen", "0.0.0.0:8780", "embedded Hub listen address")
 	uiListen := fs.String("ui-listen", "127.0.0.1:47900", "local UI listen address")
+	openFlag := fs.Bool("open-browser", false, "open browser automatically after listener is bound")
 	_ = fs.Parse(args)
+
+	if *openFlag && isUIAlreadyRunning(*uiListen) {
+		openBrowser("http://" + *uiListen)
+		return
+	}
 
 	cfg, err := shell.LoadControllerConfig(*cfgPath)
 	if err != nil {
@@ -296,18 +375,22 @@ func runLaunch(args []string) {
 				brk.Sweep()
 			}
 		}()
-		go func() {
-			log.Printf("embedded hub-api listening on %s", *hubListen)
-			if err := http.ListenAndServe(*hubListen, srv); err != nil && err != http.ErrServerClosed {
-				log.Printf("embedded hub-api stopped: %v", err)
-			}
-		}()
+		if hubLn, listenErr := net.Listen("tcp", *hubListen); listenErr != nil {
+			log.Printf("embedded hub-api port %s already in use or unavailable (%v); continuing with existing Hub", *hubListen, listenErr)
+		} else {
+			go func() {
+				log.Printf("embedded hub-api listening on %s", *hubListen)
+				if err := http.Serve(hubLn, srv); err != nil && err != http.ErrServerClosed {
+					log.Printf("embedded hub-api stopped: %v", err)
+				}
+			}()
+		}
 	}
 
-	serveLocalUI(cfg, *uiListen)
+	serveLocalUI(cfg, *uiListen, *openFlag)
 }
 
-func serveLocalUI(cfg shell.ControllerConfig, listen string) {
+func serveLocalUI(cfg shell.ControllerConfig, listen string, openOnReady bool) {
 	hc := hubclient.New(cfg.HubURL, cfg.Token, nil)
 	launcher := &shell.Launcher{
 		RustDeskPath:            cfg.RustDeskPath,
@@ -320,8 +403,16 @@ func serveLocalUI(cfg shell.ControllerConfig, listen string) {
 	defer stop()
 	runner.ReattachExisting(ctx)
 
+	ln, err := net.Listen("tcp", listen)
+	if err != nil {
+		if openOnReady && isUIAlreadyRunning(listen) {
+			openBrowser("http://" + listen)
+			return
+		}
+		log.Fatalf("failed to bind UI listener %s: %v", listen, err)
+	}
+
 	srv := &http.Server{
-		Addr:    listen,
 		Handler: shell.UIHandler(cfg, runner),
 	}
 	go func() {
@@ -330,8 +421,12 @@ func serveLocalUI(cfg shell.ControllerConfig, listen string) {
 		defer cancel()
 		_ = srv.Shutdown(c)
 	}()
+
 	log.Printf("remotehub ui listening on http://%s", listen)
-	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+	if openOnReady {
+		openBrowser("http://" + listen)
+	}
+	if err := srv.Serve(ln); err != nil && err != http.ErrServerClosed {
 		log.Fatal(err)
 	}
 }

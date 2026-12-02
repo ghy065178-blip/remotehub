@@ -125,21 +125,26 @@ def build_macos(version: str, arch: str, build_dmg: bool) -> list[Path]:
 
     go_build("./cmd/hub-api", macos_dir / "hub-api", "darwin", arch)
     go_build("./cmd/remotehub-agent", macos_dir / "remotehub-agent", "darwin", arch)
-    go_build("./cmd/remotehub", macos_dir / "remotehub", "darwin", arch)
+    # Build native Go binary directly as CFBundleExecutable "RemoteHub" (avoids APFS case-insensitive collision with "remotehub")
+    go_build("./cmd/remotehub", macos_dir / "RemoteHub", "darwin", arch)
 
     plist_tmpl = (PACKAGING / "macos" / "Info.plist.tmpl").read_text(encoding="utf-8")
     (app_dir / "Contents" / "Info.plist").write_text(
         plist_tmpl.replace("${VERSION}", version), encoding="utf-8"
     )
-    launcher_dest = macos_dir / "RemoteHub"
-    shutil.copy2(PACKAGING / "macos" / "launch-remotehub.sh", launcher_dest)
-    launcher_dest.chmod(launcher_dest.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
     copy_licenses(res_dir)
     copy_licenses(stage)
     install_sh = stage / "install-agent.sh"
     shutil.copy2(PACKAGING / "macos" / "install-agent.sh", install_sh)
     install_sh.chmod(install_sh.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
+    # Strip Finder/xattr detritus and ad-hoc sign the .app bundle on macOS
+    if platform.system() == "Darwin":
+        if shutil.which("xattr"):
+            subprocess.run(["xattr", "-cr", str(app_dir)], check=False)
+        if shutil.which("codesign"):
+            subprocess.run(["codesign", "--force", "--deep", "--sign", "-", str(app_dir)], check=False)
 
     outputs: list[Path] = []
     zip_out = DIST / f"RemoteHub-{version}-macos-{arch}.zip"
@@ -198,6 +203,12 @@ def verify_license_compliance(artifacts: list[Path]) -> None:
                 for lic_name in expected_licenses:
                     if f"licenses/{lic_name}/LICENSE" not in names:
                         raise RuntimeError(f"{art.name} missing licenses/{lic_name}/LICENSE")
+                if "macos" in art.name:
+                    exe_info = zf.getinfo("RemoteHub.app/Contents/MacOS/RemoteHub")
+                    if exe_info.file_size < 1_000_000:
+                        raise RuntimeError(
+                            f"{art.name}: RemoteHub executable unexpectedly small ({exe_info.file_size} bytes); expected compiled Mach-O binary"
+                        )
         elif art.name.endswith(".tar.gz"):
             with tarfile.open(art, "r:gz") as tf:
                 names = set(tf.getnames())

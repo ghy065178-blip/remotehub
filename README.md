@@ -20,9 +20,9 @@ RemoteHub 将开源的 **RustDesk / RustDesk Server OSS**（通用远程办公�
 |---|---|---|---:|---|
 | **Windows x64 (64位)** | 主流 Intel / AMD 台式机与笔记本 | [RemoteHub-0.1.0-windows-amd64.zip](https://github.com/ghy065178-blip/remotehub/releases/download/v0.1.0/RemoteHub-0.1.0-windows-amd64.zip) | 19 MB | `hub-api.exe`、`remotehub-agent.exe`、`remotehub.exe`、`Start-RemoteHub.bat`、`install.ps1`（自动装配引擎并建快捷方式）、`uninstall.ps1` |
 | **Windows ARM64** | 高通骁龙等 ARM 架构 Windows 电脑 | [RemoteHub-0.1.0-windows-arm64.zip](https://github.com/ghy065178-blip/remotehub/releases/download/v0.1.0/RemoteHub-0.1.0-windows-arm64.zip) | 17 MB | 同上（ARM64 原生编译） |
-| **macOS Apple Silicon (`.dmg` 推荐)** | M1 / M2 / M3 / M4 系列 Mac | [RemoteHub-0.1.0-macos-arm64.dmg](https://github.com/ghy065178-blip/remotehub/releases/download/v0.1.0/RemoteHub-0.1.0-macos-arm64.dmg) | 12 MB | 拖拽安装的 `RemoteHub.app`、`install-agent.sh`（LaunchAgent 自启安装） |
-| **macOS Apple Silicon (`.zip`)** | M1 / M2 / M3 / M4 系列 Mac | [RemoteHub-0.1.0-macos-arm64.zip](https://github.com/ghy065178-blip/remotehub/releases/download/v0.1.0/RemoteHub-0.1.0-macos-arm64.zip) | 12 MB | 解压即用的 `RemoteHub.app` 与脚本 |
-| **macOS Intel (`.zip`)** | Intel 芯片 Mac | [RemoteHub-0.1.0-macos-amd64.zip](https://github.com/ghy065178-blip/remotehub/releases/download/v0.1.0/RemoteHub-0.1.0-macos-amd64.zip) | 13 MB | 解压即用的 Intel 版 `RemoteHub.app` 与脚本 |
+| **macOS Apple Silicon (`.dmg` 推荐)** | M1 / M2 / M3 / M4 系列 Mac | [RemoteHub-0.1.0-macos-arm64.dmg](https://github.com/ghy065178-blip/remotehub/releases/download/v0.1.0/RemoteHub-0.1.0-macos-arm64.dmg) | 18 MB | 拖拽安装的 `RemoteHub.app`（原生单实例启动器）、`install-agent.sh` |
+| **macOS Apple Silicon (`.zip`)** | M1 / M2 / M3 / M4 系列 Mac | [RemoteHub-0.1.0-macos-arm64.zip](https://github.com/ghy065178-blip/remotehub/releases/download/v0.1.0/RemoteHub-0.1.0-macos-arm64.zip) | 18 MB | 解压即用的 `RemoteHub.app` 与脚本 |
+| **macOS Intel (`.zip`)** | Intel 芯片 Mac | [RemoteHub-0.1.0-macos-amd64.zip](https://github.com/ghy065178-blip/remotehub/releases/download/v0.1.0/RemoteHub-0.1.0-macos-amd64.zip) | 19 MB | 解压即用的 Intel 版 `RemoteHub.app` 与脚本 |
 
 > **Windows EXE 安装向导**：仓库内已提供 Inno Setup 脚本 [packaging/windows/remotehub.iss](packaging/windows/remotehub.iss) 及自动构建流水线 [.github/workflows/release.yml](.github/workflows/release.yml)，在 GitHub Actions 运行即可自动产出 `RemoteHub-Setup-windows-amd64.exe`。
 
@@ -46,13 +46,13 @@ RemoteHub 将开源的 **RustDesk / RustDesk Server OSS**（通用远程办公�
 下载校验清单：[SHA256SUMS.txt](https://github.com/ghy065178-blip/remotehub/releases/download/v0.1.0/SHA256SUMS.txt)
 
 ```text
-b96e486d7db8e58d8cc79ed9fcae4d931abec9a9db0857b376ef9972fe164397  RemoteHub-0.1.0-macos-amd64.zip
-615f35fa8d3925a63b77287739cce0d2a23dfd6feea54ebc9e82a9f00fe36729  RemoteHub-0.1.0-macos-arm64.dmg
-4c4067c128321fa8988a278efd0b2ee920987291d547eef26ac81d2347f2fa98  RemoteHub-0.1.0-macos-arm64.zip
-56553ae7e97f9e33cd0af3946b4cf8165999047fa28331b2f0d55c6c21d8927b  RemoteHub-0.1.0-windows-amd64.zip
-4b71144e6f598f5cd4de919a9625781a50f09261abea2f8c79ad8a19a58f69fb  RemoteHub-0.1.0-windows-arm64.zip
-fe9408b78145cbdbc6b4281fc664e7bf5a7d7c5324f8c9fb2a46f5c878e31a83  RemoteHub-server-0.1.0-linux-amd64.tar.gz
-d096fa468b0315ea2a95c848d1cc93128008a01224c32e16deff158b5b7400ce  RemoteHub-server-0.1.0-linux-arm64.tar.gz
+30d6975d24053e5ad60b5944008154c9792c350ae691e937893b44346c34b109  RemoteHub-0.1.0-macos-amd64.zip
+423512456fbdbd2e8b5eeb25182cb95923560b919d786d32ea4b3b0102ac1523  RemoteHub-0.1.0-macos-arm64.dmg
+f18e525f0ebdb6b7a8cdd188ac5b1f9ba8b916134299d8298f9190c6df568071  RemoteHub-0.1.0-macos-arm64.zip
+21ca4a6704e29f016a030eaf5065328a1a7c3cc360e0d846e6e470e5e0749603  RemoteHub-0.1.0-windows-amd64.zip
+954b8c529b38ff971cffe5bdbc50eddd2713c5864d772a65dc102d79187acc02  RemoteHub-0.1.0-windows-arm64.zip
+a96e984a1a075790f0b47323d02910882bf2c213d49e755674209f873d4dc262  RemoteHub-server-0.1.0-linux-amd64.tar.gz
+f59e65c1218887faf0b47323d02910882bf2c213d49e755674209f873d4dc262  RemoteHub-server-0.1.0-linux-arm64.tar.gz
 ```
 
 ---
