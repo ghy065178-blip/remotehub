@@ -255,7 +255,10 @@ type NetInterfaceAddr struct {
 	IP        string
 }
 
-var cgnatPrefix = netip.MustParsePrefix("100.64.0.0/10")
+var (
+	cgnatPrefix    = netip.MustParsePrefix("100.64.0.0/10")
+	proxyFakeIPNet = netip.MustParsePrefix("198.18.0.0/15") // Clash/Surge fake-ip TUN range
+)
 
 func ClassifyAddresses(entries []NetInterfaceAddr, extraWGCIDRs []string) model.NetworkInfo {
 	info := model.NetworkInfo{}
@@ -273,6 +276,9 @@ func ClassifyAddresses(entries []NetInterfaceAddr, extraWGCIDRs []string) model.
 			continue
 		}
 		addr = addr.Unmap()
+		if proxyFakeIPNet.Contains(addr) {
+			continue
+		}
 		if seen[addr.String()] {
 			continue
 		}

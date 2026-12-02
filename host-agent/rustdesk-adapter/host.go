@@ -35,18 +35,31 @@ func Locate(overridePath string) (string, bool) {
 	if err != nil {
 		return "", false
 	}
-	candidate := prof.DefaultPaths[runtime.GOOS]
-	if candidate == "" {
-		return "", false
+	var candidates []string
+	if c := prof.DefaultPaths[runtime.GOOS]; c != "" {
+		candidates = append(candidates, c)
 	}
-	if !strings.ContainsAny(candidate, `/\`) {
-		if resolved, err := exec.LookPath(candidate); err == nil {
-			return resolved, true
+	if runtime.GOOS == "windows" {
+		candidates = append(candidates,
+			`C:\Program Files (x86)\RustDesk\rustdesk.exe`,
+			filepath.Join(os.Getenv("LOCALAPPDATA"), "Programs", "RustDesk", "rustdesk.exe"),
+			filepath.Join(os.Getenv("LOCALAPPDATA"), "RustDesk", "rustdesk.exe"),
+			"rustdesk.exe",
+		)
+	}
+	for _, candidate := range candidates {
+		if candidate == "" {
+			continue
 		}
-		return "", false
-	}
-	if st, err := os.Stat(candidate); err == nil && !st.IsDir() {
-		return candidate, true
+		if !strings.ContainsAny(candidate, `/\`) {
+			if resolved, err := exec.LookPath(candidate); err == nil {
+				return resolved, true
+			}
+			continue
+		}
+		if st, err := os.Stat(candidate); err == nil && !st.IsDir() {
+			return candidate, true
+		}
 	}
 	return "", false
 }

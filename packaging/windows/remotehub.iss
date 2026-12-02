@@ -25,6 +25,7 @@ Source: "..\..\dist\staging-windows-amd64\hub-api.exe"; DestDir: "{app}"; Flags:
 Source: "..\..\dist\staging-windows-amd64\remotehub-agent.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\staging-windows-amd64\remotehub.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\staging-windows-amd64\Start-RemoteHub.bat"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\dist\staging-windows-amd64\Stop-RemoteHub.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\staging-windows-amd64\install.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\staging-windows-amd64\uninstall.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\staging-windows-amd64\NOTICE.md"; DestDir: "{app}"; Flags: ignoreversion

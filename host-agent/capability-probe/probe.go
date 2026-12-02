@@ -52,7 +52,7 @@ func Probe(ctx context.Context, opts Options) model.DeviceRecord {
 	caps.HostModes = []string{model.ModeSupport, model.ModeHighFPS}
 	caps.ControllerModes = []string{model.ModeSupport, model.ModeHighFPS}
 
-	netInfo, netErrs := probeNetwork(opts.ExtraWGCIDRs)
+	netInfo, netErrs := ProbeNetwork(opts.ExtraWGCIDRs)
 	caps.ProbeErrors = append(caps.ProbeErrors, netErrs...)
 
 	return model.DeviceRecord{
@@ -72,7 +72,7 @@ func Probe(ctx context.Context, opts Options) model.DeviceRecord {
 	}
 }
 
-func probeNetwork(extraWG []string) (model.NetworkInfo, []string) {
+func ProbeNetwork(extraWG []string) (model.NetworkInfo, []string) {
 	ifaces, err := net.Interfaces()
 	if err != nil {
 		return model.NetworkInfo{}, []string{"net_interfaces: " + err.Error()}

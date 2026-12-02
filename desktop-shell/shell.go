@@ -218,8 +218,8 @@ func UIHandler(cfg ControllerConfig, runner *Runner) http.Handler {
 
 		addrs := cfg.ControllerAddresses
 		if len(addrs) == 0 {
-			probed := probe.Probe(r.Context(), probe.Options{})
-			addrs = probed.Network.Addresses
+			netInfo, _ := probe.ProbeNetwork(nil)
+			addrs = netInfo.Addresses
 		}
 
 		sess, err := runner.StartAsync(r.Context(), ConnectRequest{

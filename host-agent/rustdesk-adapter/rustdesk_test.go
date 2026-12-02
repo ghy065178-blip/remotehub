@@ -70,7 +70,10 @@ func TestHostAdapterGetPeerIDFromFakeBinaryAndTOMLFallback(t *testing.T) {
 	if err := os.WriteFile(tomlPath, []byte("rendezvous_server = 'x'\nid = '777888999'\n"), 0o600); err != nil {
 		t.Fatalf("write toml: %v", err)
 	}
-	hToml := &HostAdapter{ConfigOverride: tomlPath}
+	hToml := &HostAdapter{
+		BinaryOverride: filepath.Join(t.TempDir(), "nonexistent-rustdesk"),
+		ConfigOverride: tomlPath,
+	}
 	id, err := hToml.GetPeerID(context.Background())
 	if err != nil || id != "777888999" {
 		t.Fatalf("expected peer id from TOML, got %q err=%v", id, err)

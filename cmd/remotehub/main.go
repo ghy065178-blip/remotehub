@@ -216,7 +216,8 @@ func runConnect(args []string) {
 
 	addrs := cfg.ControllerAddresses
 	if len(addrs) == 0 {
-		addrs = probe.Probe(context.Background(), probe.Options{}).Network.Addresses
+		netInfo, _ := probe.ProbeNetwork(nil)
+		addrs = netInfo.Addresses
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)

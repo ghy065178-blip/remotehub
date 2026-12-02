@@ -53,6 +53,7 @@ func TestParseWindowsVideoFixtureAndSoftwareFallback(t *testing.T) {
 func TestClassifyAddresses(t *testing.T) {
 	netInfo := ClassifyAddresses([]NetInterfaceAddr{
 		{IfaceName: "lo0", IP: "127.0.0.1"},
+		{IfaceName: "utun2", IP: "198.18.0.1"}, // Clash/Surge fake-ip must be ignored
 		{IfaceName: "en0", IP: "192.168.1.50"},
 		{IfaceName: "en0", IP: "fe80::1"},
 		{IfaceName: "en0", IP: "2001:db8::50"},
@@ -62,6 +63,6 @@ func TestClassifyAddresses(t *testing.T) {
 		t.Fatalf("expected all flags true, got %+v", netInfo)
 	}
 	if len(netInfo.Addresses) != 3 {
-		t.Fatalf("expected 3 non-loopback/non-linklocal addresses, got %+v", netInfo.Addresses)
+		t.Fatalf("expected 3 non-loopback/non-linklocal/non-fakeip addresses, got %+v", netInfo.Addresses)
 	}
 }

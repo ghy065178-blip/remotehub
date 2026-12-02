@@ -167,7 +167,7 @@ def build_windows(version: str, arch: str) -> list[Path]:
     go_build("./cmd/remotehub-agent", stage / "remotehub-agent.exe", "windows", arch)
     go_build("./cmd/remotehub", stage / "remotehub.exe", "windows", arch)
 
-    for fname in ("Start-RemoteHub.bat", "install.ps1", "uninstall.ps1"):
+    for fname in ("Start-RemoteHub.bat", "Stop-RemoteHub.bat", "install.ps1", "uninstall.ps1"):
         shutil.copy2(PACKAGING / "windows" / fname, stage / fname)
     copy_licenses(stage)
 

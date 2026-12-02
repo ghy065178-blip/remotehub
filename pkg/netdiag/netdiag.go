@@ -82,7 +82,7 @@ func contains(list []string, v string) bool {
 }
 
 func Diagnose(ctx context.Context, extraWG []string) Report {
-	dev := probe.Probe(ctx, probe.Options{ExtraWGCIDRs: extraWG})
+	netInfo, _ := probe.ProbeNetwork(extraWG)
 	tsPath, tsOK := bootstrap.LocateTailscale()
 	tsState := ""
 	tsIP := ""
@@ -102,5 +102,5 @@ func Diagnose(ctx context.Context, extraWG []string) Report {
 			}
 		}
 	}
-	return BuildReport(dev.Network, tsOK, tsState, tsIP)
+	return BuildReport(netInfo, tsOK, tsState, tsIP)
 }
