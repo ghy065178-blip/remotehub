@@ -1,0 +1,20 @@
+[Unit]
+Description=RemoteHub Unified Control Plane API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=remotehub
+Group=remotehub
+WorkingDirectory=/var/lib/remotehub
+ExecStart=/usr/local/bin/hub-api serve -listen 127.0.0.1:8780 -data /var/lib/remotehub/data -hbbr-hosts 203.0.113.10
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/remotehub/data
+
+[Install]
+WantedBy=multi-user.target

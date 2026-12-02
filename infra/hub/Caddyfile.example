@@ -1,0 +1,15 @@
+# RemoteHub Reverse Proxy Example (Caddy)
+# Exposes TLS API to operators and agents while keeping Hub bound to 127.0.0.1:8780.
+
+hub.example.com {
+    encode zstd gzip
+
+    # Restrict audit and enrollment-code admin endpoints to internal/VPN CIDRs
+    @admin_only {
+        path /v1/audit* /v1/enrollment-codes* /v1/devices/*/revoke
+        not remote_ip 127.0.0.1/8 10.0.0.0/8 100.64.0.0/10
+    }
+    respond @admin_only 403
+
+    reverse_proxy 127.0.0.1:8780
+}

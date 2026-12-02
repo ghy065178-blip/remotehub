@@ -1,0 +1,19 @@
+# RemoteHub High-FPS Overlay Network (WireGuard Example)
+# Replace all placeholder keys and endpoints before use. Never commit real private keys.
+
+[Interface]
+Address = 100.64.20.1/24
+ListenPort = 51820
+PrivateKey = <SERVER_OR_HUB_PRIVATE_KEY>
+MTU = 1420
+
+# Example Host (Sunshine Windows/macOS machine)
+[Peer]
+PublicKey = <SUNSHINE_HOST_PUBLIC_KEY>
+AllowedIPs = 100.64.20.10/32
+
+# Example Controller (Moonlight desktop/mobile client)
+[Peer]
+PublicKey = <MOONLIGHT_CONTROLLER_PUBLIC_KEY>
+AllowedIPs = 100.64.20.20/32
+PersistentKeepalive = 25
