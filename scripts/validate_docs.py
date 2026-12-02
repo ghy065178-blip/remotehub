@@ -15,6 +15,12 @@ required_files = [
     "docs/testing.md",
     "docs/decision-log.md",
     "docs/STATUS.md",
+    "docs/dual-stack-decision-log.md",
+    "upstream/README.md",
+    "docs/api/control-plane.md",
+    "docs/adapters.md",
+    "docs/data-model.md",
+    "NOTICE.md",
 ]
 
 required_markers = {
