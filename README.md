@@ -54,3 +54,48 @@ Phase 1 正在实现 Windows 桌面采集、H.264 编码、输入注入和局域
 - 不把 iOS 系统级远程触控写成已实现能力。
 - 不在 Phase 0 宣称真实设备、媒体链路、权限流程或互联网会话已经通过验证。
 
+---
+
+## 双栈融合架构（RemoteHub：RustDesk + Sunshine/Moonlight）
+
+本项目在保留 Phase 0/1 C++ 核心和信令骨架的基础上，按 [双栈远程控制融合开发报告](docs/dual-stack-integration-development-report.md) 实现了 **侧车进程 + 适配器** 模式的统一远程控制面（Go 1.22+ 零外部依赖）：
+
+- **`support` 模式（通用远程协助）**：通过 `rustdesk-adapter` 调度独立 RustDesk 客户端与自托管 `hbbs`/`hbbr`（零密码，目标端确认）。
+- **`high_fps` 模式（高刷新桌面流）**：通过 `moonlight-adapter` 调度独立 Sunshine 与 Moonlight（优先局域网 / IPv6 / WireGuard，严禁使用 `hbbr`）。
+- **统一控制面与 Host Agent**：统一设备目录（`device_id`）、能力探测、单主机显示器租约（冲突返回 `display_busy`）、一次性 ticket、脱敏审计日志与内嵌中文 Web 控制台。
+
+### 双栈相关文档
+
+- [双栈实施计划](docs/dual-stack-implementation-plan.md)
+- [双栈决策日志](docs/dual-stack-decision-log.md)
+- [控制面 API 文档](docs/api/control-plane.md)
+- [统一数据模型](docs/data-model.md)
+- [适配器接口与源码取证](docs/adapters.md)
+- [平台权限指南](docs/platform-permissions.md)
+- [双栈测试矩阵](docs/dual-stack-test-matrix.md)
+- [上游版本清单](upstream/README.md) 与 [第三方许可证声明](NOTICE.md)
+
+### 双栈快速开始
+
+```bash
+# 1. 运行双栈文档校验、上游版本校验、Go 单元与集成测试及 Windows/macOS 交叉编译
+make dualstack-test
+make go-build
+
+# 2. 初始化并启动 Hub API（默认仅监听 127.0.0.1:8780）
+./build/bin/hub-api init -data ./data/hub
+./build/bin/hub-api user add admin -data ./data/hub
+./build/bin/hub-api enroll-code -data ./data/hub
+./build/bin/hub-api serve -listen 127.0.0.1:8780 -data ./data/hub
+
+# 3. 在被控端注册并启动 Host Agent（或单独运行硬件/协议能力探测）
+./build/bin/remotehub-agent probe
+./build/bin/remotehub-agent enroll -hub http://127.0.0.1:8780 -code <enroll-code>
+./build/bin/remotehub-agent run
+
+# 4. 在控制端登录并启动本地统一控制台（127.0.0.1:47900）
+./build/bin/remotehub login -hub http://127.0.0.1:8780 -token <operator-token>
+./build/bin/remotehub ui -listen 127.0.0.1:47900
+```
+
+

@@ -53,3 +53,13 @@
 1. **本项目自身开源/商业许可证选择**：确定本仓库统一控制面与控制台代码采用的许可证（需与 AGPL-3.0 / GPL-3.0 侧车分发方式兼容）。
 2. **真实测试设备矩阵**：提供 Windows 10/11、macOS、Android、iOS 测试硬件（含 120/144 Hz 显示器及 NVENC/AMF/QSV/VideoToolbox 编码器设备）以完成 D5/D7/D8 实测门禁。
 3. **生产域名与 TLS 证书方案**：确定生产 Hub API 与 `hbbs`/`hbbr`/WireGuard 节点的公网域名与证书签发机制。
+
+## 4. 执行期取证补充决策（2026-12-02）
+
+| 发现与决策 | 依据 | 影响与处理 |
+|---|---|---|
+| Sunshine `v2026.914.233613` 配对流程变更（`pairing_id`） | 取证 `sunshine/src/confighttp.cpp:1744-1864` 与 `moonlight-qt/app/backend/nvpairingmanager.cpp:235`：`POST /api/pin` 要求 32 位 hex `pairing_id`，且 Moonlight 固定上报 `devicename=roth`；无 `Origin`/`Referer` 头的非浏览器请求直接通过 CSRF 校验 | `moonlight-adapter` 改为轮询 `GET /api/pin` 按规范化后的控制端 IP 匹配（剥离 `::ffff:` 与端口），不手动添加 `Origin`/`Referer`；多条待配对且不命中时返回 `pairing_failed (ambiguous_pending_pairings)`；保留旧版无 `pairing_id` 回退 |
+| `moonlight-common-c` 无 Release Tag | `git ls-remote` 确认仓库无任何 tag | 使用 `tag: "commit-ff760406382a"` 配合完整 40 位 SHA 在 `upstream/manifest.json` 与 `scripts/fetch_upstream.py` 中精确固定 |
+| `rustdesk/rustdesk` 许可证文件名拼写 | 源码根目录文件名为英式拼写 `LICENCE` | `scripts/fetch_upstream.py` 扩展候选名兼容 `LICENCE`，已完整提取至 `upstream/licenses/rustdesk/LICENSE` |
+| RustDesk 启动参数默认不追加 `--request-approval` | 核实 `rustdesk/src/core_main.rs:766-782` | `LaunchSpec` 默认生成 `[--connect, <peer_id>]`，仅当配置项 `rustdesk_request_approval=true` 时追加 `--request-approval`，始终不传 `--password` |
+
