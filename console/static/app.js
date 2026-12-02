@@ -135,7 +135,8 @@ function renderDevices(devices) {
     const dispText = (caps.max_width && caps.max_height)
       ? `${caps.max_width}×${caps.max_height} @ ${caps.max_fps || "未知"} Hz`
       : "未知";
-    const busyLease = (d.leases || []).find((l) => l.state !== "released");
+    const nowMs = Date.now();
+    const busyLease = (d.leases || []).find((l) => l.state !== "released" && (!l.expires_at || Date.parse(l.expires_at) > nowMs));
     const netPaths = [];
     if (d.network && d.network.lan) netPaths.push("局域网");
     if (d.network && d.network.ipv6) netPaths.push("IPv6");

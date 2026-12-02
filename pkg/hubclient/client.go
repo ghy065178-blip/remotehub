@@ -110,7 +110,7 @@ type HeartbeatRequest struct {
 	Sunshine            model.SunshineStatus `json:"sunshine"`
 	Capabilities        *model.Capabilities  `json:"capabilities,omitempty"`
 	Network             *model.NetworkInfo   `json:"network,omitempty"`
-	Leases              []model.Lease        `json:"leases,omitempty"`
+	Leases              []model.Lease        `json:"leases"`
 	LastPermissionError string               `json:"last_permission_error,omitempty"`
 }
 

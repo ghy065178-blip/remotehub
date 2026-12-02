@@ -102,13 +102,17 @@ func (a *Agent) Register(ctx context.Context) (model.DeviceRecord, error) {
 
 func (a *Agent) HeartbeatOnce(ctx context.Context) (model.DeviceRecord, error) {
 	rec := a.ProbeDevice(ctx)
+	leases := rec.Leases
+	if leases == nil {
+		leases = []model.Lease{}
+	}
 	return a.Hub.Heartbeat(ctx, a.Cfg.DeviceID, hubclient.HeartbeatRequest{
 		Online:              true,
 		RustDesk:            rec.RustDesk,
 		Sunshine:            rec.Sunshine,
 		Capabilities:        &rec.Capabilities,
 		Network:             &rec.Network,
-		Leases:              rec.Leases,
+		Leases:              leases,
 		LastPermissionError: rec.LastPermissionError,
 	})
 }

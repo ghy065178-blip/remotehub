@@ -74,6 +74,19 @@ func (r *Registry) enrich(d model.DeviceRecord, req *model.ModeRequest) model.De
 	now := r.now()
 	d = normalizeDevice(d)
 	d.Online = !d.Revoked && !d.LastHeartbeat.IsZero() && now.Sub(d.LastHeartbeat) <= r.onlineTTL
+	if len(d.Leases) > 0 {
+		active := make([]model.Lease, 0, len(d.Leases))
+		for _, l := range d.Leases {
+			if l.State == model.LeaseStateReleased {
+				continue
+			}
+			if !l.ExpiresAt.IsZero() && !now.Before(l.ExpiresAt) {
+				continue
+			}
+			active = append(active, l)
+		}
+		d.Leases = active
+	}
 	d.Modes = model.EvaluateModes(d, req)
 	return d
 }
