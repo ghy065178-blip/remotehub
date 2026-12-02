@@ -1,0 +1,28 @@
+package model
+
+const (
+	ErrDeviceNotFound             = "device_not_found"
+	ErrDeviceRevoked              = "device_revoked"
+	ErrDeviceOffline              = "device_offline"
+	ErrModeUnavailable            = "mode_unavailable"
+	ErrDisplayBusy                = "display_busy"
+	ErrTargetDenied               = "target_denied"
+	ErrConfirmationTimeout        = "confirmation_timeout"
+	ErrAgentUnreachable           = "agent_unreachable"
+	ErrStartTimeout               = "start_timeout"
+	ErrKeepaliveLost              = "keepalive_lost"
+	ErrInvalidTransition          = "invalid_transition"
+	ErrTicketUsed                 = "ticket_used"
+	ErrUnauthorized               = "unauthorized"
+	ErrForbidden                  = "forbidden"
+	ErrUpstreamNotInstalled       = "upstream_not_installed"
+	ErrUpstreamNotRunning         = "upstream_not_running"
+	ErrPairingFailed              = "pairing_failed"
+	ErrNoDirectPath               = "no_direct_path"
+	ErrDisplayRefreshInsufficient = "display_refresh_insufficient"
+	ErrRefreshUnknown             = "refresh_unknown"
+	ErrEncoderUnknown             = "encoder_unknown"
+	ErrTargetRevoked              = "target_revoked"
+	ErrLeaseReleaseUnconfirmed    = "lease_release_unconfirmed"
+	ErrInvalidRequest             = "invalid_request"
+)

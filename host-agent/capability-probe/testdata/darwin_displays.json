@@ -1,0 +1,19 @@
+{
+  "SPDisplaysDataType": [
+    {
+      "_name": "Apple M3 Pro",
+      "sppci_model": "Apple M3 Pro",
+      "spdisplays_mtlgpufamily": "spdisplays_metal3",
+      "spdisplays_metal": "spdisplays_metal_supported",
+      "spdisplays_ndrvs": [
+        {
+          "_name": "Built-in Liquid Retina XDR Display",
+          "_spdisplays_resolution": "3456 x 2234 @ 120.00Hz",
+          "_spdisplays_pixels": "3456 x 2234",
+          "spdisplays_main": "spdisplays_yes",
+          "_spdisplays_displayID": "1"
+        }
+      ]
+    }
+  ]
+}
