@@ -1,6 +1,9 @@
-# Mobile Shell 集成契约 (D7 — 规划与契约，未实现 / 未测试)
+# Mobile Shell 集成契约与原生工程 (D7)
 
-> 当前状态：**未实现 / 未测试**（本阶段仅固化控制面契约、深链接拉起协议、平台权限边界与验收条件，不包含可安装的 Android APK 或 iOS IPA 代码）。
+> 当前状态：
+> - **移动端 PWA 控制端（`console/` 内嵌于 `hub-api`）**：已实现并通过单元测试，手机浏览器（Android Chrome / iOS Safari）打开 Hub 地址即可添加到主屏幕并一键触发 `rustdesk://` 深链接或高刷新配对引导。
+> - **Android 原生工程（`mobile-shell/android/`）**：已编写 Kotlin + Gradle 源码工程（控制端 + `MediaProjection` 前台服务 + `AccessibilityService` 有人值守被控端）；本机无 JDK/Android SDK，需通过 `.github/workflows/release.yml` 或本地 Android Studio 编译 APK 并真机实测。
+> - **iOS 原生工程（`mobile-shell/ios/`）**：已编写 SwiftUI + XcodeGen 源码工程（控制端 + ReplayKit 只读查看边界说明）；本机无完整 Xcode，需通过 `.github/workflows/release.yml` 或 macOS Xcode 编译并真机实测。
 
 ## 1. 架构定位
 

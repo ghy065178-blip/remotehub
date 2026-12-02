@@ -96,6 +96,19 @@ make go-build
 # 4. 在控制端登录并启动本地统一控制台（127.0.0.1:47900）
 ./build/bin/remotehub login -hub http://127.0.0.1:8780 -token <operator-token>
 ./build/bin/remotehub ui -listen 127.0.0.1:47900
+
+# 5. 一键打包 Windows / macOS / Linux 发行包至 dist/（自动附带 NOTICE.md 与上游许可证）
+make package
 ```
+
+### 多平台交付与移动端
+
+- **macOS (`arm64` / `amd64`)**：`make package` 生成 `dist/RemoteHub-0.1.0-macos-arm64.dmg`、`RemoteHub.app` 及 `.zip`（含 `install-agent.sh` LaunchAgent 安装脚本）。
+- **Windows (`amd64` / `arm64`)**：`make package` 生成 `dist/RemoteHub-0.1.0-windows-{amd64,arm64}.zip`（含 `.exe`、`Start-RemoteHub.bat`、`install.ps1` / `uninstall.ps1`），并配套 Inno Setup 脚本 [remotehub.iss](packaging/windows/remotehub.iss) 供 Windows CI 产出 `.exe` 安装器。
+- **Linux 服务端 (`amd64` / `arm64`)**：`dist/RemoteHub-server-0.1.0-linux-{amd64,arm64}.tar.gz`（含 `hub-api`、`remotehub-agent` 及 `infra/` 部署模板）。
+- **移动端（Android / iOS）**：
+  - **PWA 即时可用**：手机浏览器直接访问 Hub 控制台即可“添加到主屏幕”，支持目标确认后一键拉起 `rustdesk://` 深链接与高刷配对引导。
+  - **原生源码工程与云端出包**：[mobile-shell/android](mobile-shell/android/)（Kotlin + Gradle）与 [mobile-shell/ios](mobile-shell/ios/)（SwiftUI + XcodeGen），已接入 [.github/workflows/release.yml](.github/workflows/release.yml)。
+
 
 

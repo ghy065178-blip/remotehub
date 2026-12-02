@@ -1,0 +1,17 @@
+{
+  "name": "RemoteHub 统一远程控制中心",
+  "short_name": "RemoteHub",
+  "description": "RustDesk + Sunshine/Moonlight 双栈融合远程控制统一入口",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0b1120",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

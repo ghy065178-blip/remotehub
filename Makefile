@@ -16,7 +16,7 @@ PHASE1_SOURCES := core/capture/src/capture.cpp core/input/src/input.cpp core/met
 PHASE1_TEST_SOURCE := tests/unit/phase1_core_tests.cpp
 PHASE1_TEST_BINARY := $(BUILD_DIR)/remote_control_phase1_core_tests
 
-.PHONY: test phase1-test docs upstream-check go-test go-build go-cross dualstack-test server-test ci clean
+.PHONY: test phase1-test docs upstream-check go-test go-build go-cross dualstack-test package server-test ci clean
 
 $(TEST_BINARY): $(PROTO_SOURCES) $(TEST_SOURCE) core/protocol/include/remote_control/protocol.hpp
 	@mkdir -p $(BUILD_DIR)
@@ -63,6 +63,9 @@ go-cross:
 	GOOS=darwin GOARCH=arm64 go build ./...
 
 dualstack-test: docs upstream-check go-test go-cross
+
+package:
+	python3 packaging/build_release.py
 
 server-test:
 	@if ! command -v go >/dev/null 2>&1; then \

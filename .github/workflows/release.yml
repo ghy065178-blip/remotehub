@@ -1,0 +1,105 @@
+name: Release Packages (Desktop & Mobile)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (e.g. 0.1.0)"
+        required: true
+        default: "0.1.0"
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  desktop-and-server-bundles:
+    name: Build macOS DMG/ZIP, Windows ZIP, Linux Server Bundles
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Verify upstream pins and licenses
+        run: python3 scripts/check_upstream_versions.py
+
+      - name: Build multi-platform desktop & server packages
+        run: |
+          VER="${{ github.event.inputs.version || '0.1.0' }}"
+          python3 packaging/build_release.py --version "${VER}"
+
+      - name: Upload desktop and server artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: remotehub-desktop-server-dist
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.tar.gz
+            dist/SHA256SUMS.txt
+
+  windows-inno-installer:
+    name: Build Windows Setup EXE (Inno Setup)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Build Windows staging files
+        shell: pwsh
+        run: |
+          $ver = "${{ github.event.inputs.version }}"
+          if (-not $ver) { $ver = "0.1.0" }
+          python packaging/build_release.py --version $ver --skip-dmg
+          iscc /DMyAppVersion=$ver packaging\windows\remotehub.iss
+
+      - name: Upload Windows installer EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: remotehub-windows-installer
+          path: packaging/windows/Output/*.exe
+
+  android-apk:
+    name: Build Android App APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Assemble Android Debug APK
+        working-directory: mobile-shell/android
+        run: gradle assembleDebug
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: remotehub-android-apk
+          path: mobile-shell/android/app/build/outputs/apk/debug/*.apk
+
+  ios-build-check:
+    name: Build iOS SwiftUI App (Simulator)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project and build for iOS Simulator
+        working-directory: mobile-shell/ios
+        run: |
+          xcodegen generate
+          xcodebuild -project RemoteHubIOS.xcodeproj -scheme RemoteHubIOS -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

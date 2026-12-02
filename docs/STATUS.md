@@ -50,6 +50,10 @@ Phase 1 进行中
 - **D4–D5 双栈适配器**：`host-agent/rustdesk-adapter`（零密码、`--connect`、`--get-id`/TOML 回退）与 `host-agent/moonlight-adapter`（Sunshine `serverinfo`/Web API `pairing_id` 流程、Moonlight `pair`/`stream`/`quit`、严禁 `hbbr` 地址）（commit `3adddf4`）。
 - **D6 统一控制面、Session Broker、中文控制台与 CLI**：`control-plane/{auth,audit,session-broker,api}`、`console/`、`desktop-shell/`、`cmd/{hub-api,remotehub-agent,remotehub}`、`tests/integration/dualstack_test.go`（10 个集成场景）、`docs/api/control-plane.md`、`docs/data-model.md`（commit `1fdb14c`）。
 - **D7–D8 移动端契约、平台权限与部署配置**：`mobile-shell/README.md`、`desktop-shell/README.md`、`docs/platform-permissions.md`、`docs/dual-stack-test-matrix.md`、`infra/{rustdesk-server,wireguard,hub,coturn}`（commit `f567541`）。
+- **多平台打包与移动端原生工程**：
+  - 移动端响应式 PWA（`console/static/manifest.webmanifest`、移动端深链接拉起流与 `console/console_test.go`）。
+  - 桌面与服务端打包脚本 `packaging/build_release.py`（`make package`）、macOS `.app`/`.dmg`/LaunchAgent 模板、Windows `install.ps1`/`Start-RemoteHub.bat`/Inno Setup `remotehub.iss`、全平台 CI 发布流水线 `.github/workflows/release.yml`。
+  - Android Kotlin/Gradle 原生工程（`mobile-shell/android/`，含控制端与 `MediaProjection`/`AccessibilityService` 被控端）及 iOS SwiftUI XcodeGen 原生工程（`mobile-shell/ios/`，含控制端与 ReplayKit 只读查看边界）。
 
 ### 双栈自动化验证结果
 - `make docs` (`python3 scripts/validate_docs.py`)：PASS

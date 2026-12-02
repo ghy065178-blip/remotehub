@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">RemoteHub</string>
+    <string name="accessibility_desc">RemoteHub 仅在用户主动授权的有人值守远程协助会话期间注入触控与按键输入；撤回权限将立即中断会话。</string>
+</resources>

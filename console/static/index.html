@@ -2,15 +2,21 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="RemoteHub" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
   <title>RemoteHub 双栈远程控制中心</title>
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="dot"></span>
-      <h1>RemoteHub 统一远程控制中心</h1>
+      <img src="/icon.svg" alt="RemoteHub" class="logo" />
+      <h1>RemoteHub 远程控制中心</h1>
       <span id="mode-badge" class="badge">加载中</span>
     </div>
     <div class="toolbar">
@@ -18,26 +24,30 @@
         令牌：<input id="token-input" type="password" placeholder="输入 Operator Token" />
         <button id="save-token" class="btn secondary">保存</button>
       </label>
-      <button id="refresh-btn" class="btn">刷新状态</button>
+      <button id="refresh-btn" class="btn">刷新</button>
     </div>
   </header>
 
   <nav class="tabs">
     <button class="tab active" data-tab="devices">设备目录</button>
-    <button class="tab" data-tab="sessions">活动与历史会话</button>
+    <button class="tab" data-tab="sessions">活动会话</button>
     <button class="tab" data-tab="audit" id="audit-tab-btn">审计日志</button>
   </nav>
+
+  <div id="handoff-banner" class="handoff hidden"></div>
 
   <main class="container">
     <section id="tab-devices" class="panel active">
       <div class="controls-bar">
-        <span>高刷新预设：</span>
-        <select id="preset-select">
-          <option value="1080p60">1080p / 60 Hz (12 Mbps)</option>
-          <option value="1080p120" selected>1080p / 120 Hz (30 Mbps)</option>
-          <option value="1080p144">1080p / 144 Hz (30 Mbps)</option>
-        </select>
-        <span class="hint">两套媒体协议独立运行：普通远程协助走 RustDesk，高刷新走 Sunshine/Moonlight 直连或虚拟网络（严禁走 hbbr）。</span>
+        <label class="preset-label">
+          <span>高刷新预设：</span>
+          <select id="preset-select">
+            <option value="1080p60">1080p / 60 Hz (12 Mbps)</option>
+            <option value="1080p120" selected>1080p / 120 Hz (30 Mbps)</option>
+            <option value="1080p144">1080p / 144 Hz (30 Mbps)</option>
+          </select>
+        </label>
+        <span class="hint">普通远程协助走 RustDesk（直连 / hbbr），高刷新走 Sunshine/Moonlight（局域网 / IPv6 / WireGuard，严禁走 hbbr）。</span>
       </div>
       <div id="devices-grid" class="grid"></div>
     </section>

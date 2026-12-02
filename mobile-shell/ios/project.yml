@@ -1,0 +1,19 @@
+name: RemoteHubIOS
+options:
+  bundleIdPrefix: io.remotehub
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  RemoteHubIOS:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    info:
+      path: Sources/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.remotehub.ios
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.9"

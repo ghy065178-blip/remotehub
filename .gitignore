@@ -3,6 +3,12 @@
 .vscode/
 .cache/
 build/
+dist/
+packaging/windows/Output/
+mobile-shell/android/.gradle/
+mobile-shell/android/build/
+mobile-shell/android/app/build/
+mobile-shell/ios/*.xcodeproj/
 cmake-build-*/
 *.o
 *.obj

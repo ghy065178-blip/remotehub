@@ -12,6 +12,12 @@ const REASON_LABELS = {
   software_encoder_fallback: "未检测到硬件编码器，将回退到软件编码"
 };
 
+const PRESET_CONFIG = {
+  "1080p60": { resolution: "1920x1080", fps: 60, bitrate_bps: 12000000 },
+  "1080p120": { resolution: "1920x1080", fps: 120, bitrate_bps: 30000000 },
+  "1080p144": { resolution: "1920x1080", fps: 144, bitrate_bps: 30000000 }
+};
+
 function translateCodes(codes) {
   if (!codes || !codes.length) return "";
   return codes.map((c) => REASON_LABELS[c] || c).join("；");
@@ -22,7 +28,16 @@ function fmtStat(v, unit = "") {
   return `${v}${unit}`;
 }
 
+function escHTML(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 let isShellMode = false;
+let activeKeepaliveTimer = null;
 
 function getToken() {
   return localStorage.getItem("remotehub_token") || "";
@@ -51,21 +66,62 @@ async function detectMode() {
     const info = await apiFetch("/api/shell/info");
     if (info && info.mode === "shell") {
       isShellMode = true;
-      document.getElementById("mode-badge").textContent = "控制端控制台";
+      document.getElementById("mode-badge").textContent = "桌面控制端";
       document.getElementById("token-box").style.display = "none";
       return;
     }
   } catch {
-    // hub mode
+    // hub / mobile PWA mode
   }
   isShellMode = false;
-  document.getElementById("mode-badge").textContent = "Hub 管理视图";
+  const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  document.getElementById("mode-badge").textContent = mobile ? "移动控制端 (PWA)" : "Hub 统一控制台";
 }
+
+function showHandoff(html) {
+  const el = document.getElementById("handoff-banner");
+  el.innerHTML = html;
+  el.classList.remove("hidden");
+}
+
+function hideHandoff() {
+  const el = document.getElementById("handoff-banner");
+  el.classList.add("hidden");
+  el.innerHTML = "";
+}
+
+function stopKeepalive() {
+  if (activeKeepaliveTimer) {
+    clearInterval(activeKeepaliveTimer);
+    activeKeepaliveTimer = null;
+  }
+}
+
+function startWebKeepalive(sessionId, networkPath) {
+  stopKeepalive();
+  const beat = () => {
+    apiFetch(`/v1/sessions/${encodeURIComponent(sessionId)}/stats`, {
+      method: "POST",
+      body: JSON.stringify({ client_state: "external_client_handed_off", network_path: networkPath || "unknown" })
+    }).catch(() => stopKeepalive());
+  };
+  beat();
+  activeKeepaliveTimer = setInterval(beat, 10000);
+}
+
+window.copyText = async (text) => {
+  try {
+    await navigator.clipboard.writeText(text);
+    alert("已复制到剪贴板");
+  } catch {
+    prompt("请手动复制：", text);
+  }
+};
 
 function renderDevices(devices) {
   const grid = document.getElementById("devices-grid");
   if (!devices || !devices.length) {
-    grid.innerHTML = `<div class="card">暂无已注册设备。请先在主机运行 remotehub-agent enroll 与 run。</div>`;
+    grid.innerHTML = `<div class="card">暂无已注册设备。请先在目标主机运行 remotehub-agent enroll 与 run。</div>`;
     return;
   }
   grid.innerHTML = devices.map((d) => {
@@ -88,25 +144,25 @@ function renderDevices(devices) {
     return `
       <div class="card">
         <div class="card-head">
-          <div class="card-title">${d.name || d.device_id}</div>
+          <div class="card-title">${escHTML(d.name || d.device_id)}</div>
           <span class="pill ${d.online ? "online" : "offline"}">${d.revoked ? "已撤销" : (d.online ? "在线" : "离线")}</span>
         </div>
         <div class="meta">
-          <div><b>设备 ID：</b>${d.device_id}</div>
-          <div><b>系统版本：</b>${d.platform || "未知"} ${d.os_version || ""}</div>
-          <div><b>屏幕与刷新率：</b>${dispText}</div>
-          <div><b>RustDesk：</b>${d.rustdesk?.installed === "yes" ? (d.rustdesk.online ? `可用 (${d.rustdesk.peer_id})` : "已安装但未运行") : "未安装/未知"}</div>
-          <div><b>Sunshine：</b>${d.sunshine?.installed === "yes" ? (d.sunshine.running ? `运行中 (${d.sunshine.host_id})` : "已安装但未运行") : "未安装/未知"}</div>
-          <div><b>编码器：</b>${caps.encoder_name || "未知"} (${(caps.codecs || []).join("/") || "未知"})</div>
-          <div><b>占用状态：</b>${busyLease ? `被会话 ${busyLease.owner_session_id} 占用 (${busyLease.mode})` : "空闲"}</div>
-          <div><b>网络路径：</b>${netPaths.join(" / ") || "未知"}</div>
-          <div><b>最近权限错误：</b>${d.last_permission_error || "无"}</div>
+          <div><b>设备 ID：</b>${escHTML(d.device_id)}</div>
+          <div><b>系统版本：</b>${escHTML(d.platform || "未知")} ${escHTML(d.os_version || "")}</div>
+          <div><b>屏幕与刷新率：</b>${escHTML(dispText)}</div>
+          <div><b>RustDesk：</b>${d.rustdesk?.installed === "yes" ? (d.rustdesk.online ? `可用 (${escHTML(d.rustdesk.peer_id)})` : "已安装但未运行") : "未安装/未知"}</div>
+          <div><b>Sunshine：</b>${d.sunshine?.installed === "yes" ? (d.sunshine.running ? `运行中 (${escHTML(d.sunshine.host_id)})` : "已安装但未运行") : "未安装/未知"}</div>
+          <div><b>编码器：</b>${escHTML(caps.encoder_name || "未知")} (${escHTML((caps.codecs || []).join("/") || "未知")})</div>
+          <div><b>占用状态：</b>${busyLease ? `被会话 ${escHTML(busyLease.owner_session_id)} 占用 (${escHTML(busyLease.mode)})` : "空闲"}</div>
+          <div><b>网络路径：</b>${escHTML(netPaths.join(" / ") || "未知")}</div>
+          <div><b>最近权限错误：</b>${escHTML(d.last_permission_error || "无")}</div>
         </div>
-        ${reasonLines.length ? `<div class="reasons">${reasonLines.join("<br/>")}</div>` : ""}
+        ${reasonLines.length ? `<div class="reasons">${reasonLines.map(escHTML).join("<br/>")}</div>` : ""}
         <div class="actions">
-          <button class="btn" ${sup.available && !busyLease ? "" : "disabled"} onclick="startSession('${d.device_id}','support')">普通远程协助</button>
-          <button class="btn high" ${hf.available && !busyLease ? "" : "disabled"} onclick="startSession('${d.device_id}','high_fps')">高刷新</button>
-          <button class="btn danger" onclick="revokeDevice('${d.device_id}')">撤销设备</button>
+          <button class="btn" ${sup.available && !busyLease ? "" : "disabled"} onclick="startSession('${escHTML(d.device_id)}','support')">普通远程协助</button>
+          <button class="btn high" ${hf.available && !busyLease ? "" : "disabled"} onclick="startSession('${escHTML(d.device_id)}','high_fps')">高刷新</button>
+          <button class="btn danger" onclick="revokeDevice('${escHTML(d.device_id)}')">撤销设备</button>
         </div>
       </div>
     `;
@@ -125,13 +181,13 @@ function renderSessions(sessions) {
     return `
       <div class="card">
         <div class="card-head">
-          <div class="card-title">${s.session_id} · ${s.mode} (${s.adapter})</div>
-          <span class="pill ${active ? "online" : "offline"}">${s.state}</span>
+          <div class="card-title">${escHTML(s.session_id)} · ${escHTML(s.mode)} (${escHTML(s.adapter)})</div>
+          <span class="pill ${active ? "online" : "offline"}">${escHTML(s.state)}</span>
         </div>
         <div class="meta">
-          <b>目标设备：</b>${s.device_id} · <b>网络路径：</b>${s.network_path || "未知"} ·
-          <b>目标分辨率：</b>${s.requested_resolution} @ ${s.requested_fps}fps
-          ${s.error_code ? `<br/><b>错误：</b>${s.error_code} ${s.error_detail || ""}` : ""}
+          <b>目标设备：</b>${escHTML(s.device_id)} · <b>网络路径：</b>${escHTML(s.network_path || "未知")} ·
+          <b>目标配置：</b>${escHTML(s.requested_resolution)} @ ${escHTML(s.requested_fps)}fps
+          ${s.error_code ? `<br/><b>错误：</b>${escHTML(s.error_code)} ${escHTML(s.error_detail || "")}` : ""}
         </div>
         <div class="stats-grid">
           <div>采集 FPS：${fmtStat(st.capture_fps)}</div>
@@ -145,7 +201,7 @@ function renderSessions(sessions) {
           <div>RTT：${fmtStat(st.rtt_ms, " ms")}</div>
           <div>端到端延迟：${fmtStat(st.input_to_present_ms, " ms")}</div>
         </div>
-        ${active ? `<div class="actions"><button class="btn danger" onclick="stopSession('${s.session_id}')">停止会话</button></div>` : ""}
+        ${active ? `<div class="actions"><button class="btn danger" onclick="stopSession('${escHTML(s.session_id)}')">停止会话</button></div>` : ""}
       </div>
     `;
   }).join("");
@@ -159,28 +215,83 @@ function renderAudit(entries) {
   }
   el.innerHTML = entries.slice().reverse().map((e) => `
     <div class="card">
-      <div class="meta"><b>${e.timestamp || ""}</b> · ${e.event || ""} · 会话 ${e.session_id || "-"} · 设备 ${e.device_id || "-"} · 协议 ${e.adapter || "-"} · 路径 ${e.network_path || "-"} ${e.error_code ? `· 错误 ${e.error_code}` : ""}</div>
+      <div class="meta"><b>${escHTML(e.timestamp || "")}</b> · ${escHTML(e.event || "")} · 会话 ${escHTML(e.session_id || "-")} · 设备 ${escHTML(e.device_id || "-")} · 协议 ${escHTML(e.adapter || "-")} · 路径 ${escHTML(e.network_path || "-")} ${e.error_code ? `· 错误 ${escHTML(e.error_code)}` : ""}</div>
     </div>
   `).join("");
 }
 
+async function waitForApproval(sessionId, timeoutMs = 120000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const cur = await apiFetch(`/v1/sessions/${encodeURIComponent(sessionId)}`);
+    if (cur.state === "approved") return cur;
+    if (cur.state === "failed" || cur.state === "ended") {
+      throw new Error(cur.error_code || "会话已终止");
+    }
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  throw new Error("等待目标端确认超时");
+}
+
 window.startSession = async (deviceId, mode) => {
-  const preset = document.getElementById("preset-select").value;
+  const presetKey = document.getElementById("preset-select").value;
+  const preset = PRESET_CONFIG[presetKey] || PRESET_CONFIG["1080p60"];
   try {
     if (isShellMode) {
       await apiFetch("/api/shell/connect", {
         method: "POST",
-        body: JSON.stringify({ device_id: deviceId, mode, preset }),
+        body: JSON.stringify({ device_id: deviceId, mode, preset: presetKey }),
       });
+      await refreshAll();
+      return;
+    }
+
+    showHandoff(`正在向设备 <b>${escHTML(deviceId)}</b> 发起 <b>${escHTML(mode)}</b> 会话，等待目标端用户确认…`);
+    const s = await apiFetch("/v1/sessions", {
+      method: "POST",
+      body: JSON.stringify({
+        device_id: deviceId,
+        controller_name: /Android|iPhone|iPad/i.test(navigator.userAgent) ? "mobile-web" : "web-console",
+        mode,
+        requested_resolution: preset.resolution,
+        requested_fps: preset.fps,
+        requested_bitrate_bps: preset.bitrate_bps,
+        permissions: { view: true, input: true }
+      }),
+    });
+    await apiFetch(`/v1/sessions/${encodeURIComponent(s.session_id)}/prepare`, { method: "POST", body: "{}" });
+    await waitForApproval(s.session_id);
+    const ticket = await apiFetch(`/v1/sessions/${encodeURIComponent(s.session_id)}/start`, { method: "POST", body: "{}" });
+    startWebKeepalive(s.session_id, ticket.network_path);
+
+    if (mode === "support") {
+      const deepLink = `rustdesk://${encodeURIComponent(ticket.target_peer_id)}`;
+      showHandoff(`
+        <div><b>目标端已同意 RustDesk 普通远程协助！</b></div>
+        <div>Peer ID：<code>${escHTML(ticket.target_peer_id)}</code>（零密码模式，请在 RustDesk 中连接）</div>
+        <div class="handoff-actions">
+          <a class="btn" href="${deepLink}">一键打开 RustDesk 客户端</a>
+          <button class="btn secondary" onclick="copyText('${escHTML(ticket.target_peer_id)}')">复制 Peer ID</button>
+          <button class="btn danger" onclick="stopSession('${escHTML(s.session_id)}')">结束并释放租约</button>
+        </div>
+      `);
     } else {
-      const s = await apiFetch("/v1/sessions", {
-        method: "POST",
-        body: JSON.stringify({ device_id: deviceId, mode, permissions: { view: true, input: true } }),
-      });
-      await apiFetch(`/v1/sessions/${s.session_id}/prepare`, { method: "POST", body: "{}" });
+      const pinInfo = ticket.pair_required && ticket.pairing_pin
+        ? `<div><b>首次配对一次性 PIN（仅显示本次）：</b><code>${escHTML(ticket.pairing_pin)}</code></div>`
+        : `<div>该控制端已配对或无需再次配对。</div>`;
+      showHandoff(`
+        <div><b>目标端已同意高刷新会话（Sunshine / Moonlight）！</b></div>
+        <div>主机地址：<code>${escHTML(ticket.target_host_ip)}</code>（路径：${escHTML(ticket.network_path)}，配置：${escHTML(ticket.requested_width)}×${escHTML(ticket.requested_height)} @ ${escHTML(ticket.requested_fps)}Hz / ${escHTML(ticket.requested_bitrate_kbps)} Kbps）</div>
+        ${pinInfo}
+        <div class="handoff-actions">
+          <button class="btn high" onclick="copyText('${escHTML(ticket.target_host_ip)}')">复制主机 IP 到 Moonlight</button>
+          <button class="btn danger" onclick="stopSession('${escHTML(s.session_id)}')">结束并释放租约</button>
+        </div>
+      `);
     }
     await refreshAll();
   } catch (err) {
+    hideHandoff();
     const reasons = err.data && err.data.reasons ? translateCodes(err.data.reasons) : err.message;
     alert("无法发起会话：" + reasons);
   }
@@ -188,7 +299,9 @@ window.startSession = async (deviceId, mode) => {
 
 window.stopSession = async (sessionId) => {
   try {
-    await apiFetch(`/v1/sessions/${sessionId}/stop`, { method: "POST", body: JSON.stringify({ reason: "operator_stop" }) });
+    stopKeepalive();
+    hideHandoff();
+    await apiFetch(`/v1/sessions/${encodeURIComponent(sessionId)}/stop`, { method: "POST", body: JSON.stringify({ reason: "operator_stop" }) });
     await refreshAll();
   } catch (err) {
     alert("停止失败：" + err.message);
@@ -198,7 +311,7 @@ window.stopSession = async (sessionId) => {
 window.revokeDevice = async (deviceId) => {
   if (!confirm(`确认撤销设备 ${deviceId}？撤销后该设备的新会话和 Agent 令牌将被拒绝。`)) return;
   try {
-    await apiFetch(`/v1/devices/${deviceId}/revoke`, { method: "POST", body: "{}" });
+    await apiFetch(`/v1/devices/${encodeURIComponent(deviceId)}/revoke`, { method: "POST", body: "{}" });
     await refreshAll();
   } catch (err) {
     alert("撤销失败：" + err.message);
@@ -210,7 +323,7 @@ async function refreshAll() {
     const devs = await apiFetch("/v1/devices");
     renderDevices(devs.devices || []);
   } catch (e) {
-    document.getElementById("devices-grid").innerHTML = `<div class="card">无法加载设备列表：${e.message}</div>`;
+    document.getElementById("devices-grid").innerHTML = `<div class="card">无法加载设备列表：${escHTML(e.message)}</div>`;
   }
   try {
     const sess = await apiFetch("/v1/sessions");
